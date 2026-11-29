@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101820">
   <title>Zona Prisma: combate en la isla</title>
-  <link rel="stylesheet" href="styles.css?v=match-4-rounds-v4">
+  <link rel="stylesheet" href="styles.css?v=match-4-rounds-v5">
 </head>
 <body>
   <main class="game-shell">
@@ -99,19 +99,22 @@
             </div>
           </section>
           <div class="shop-panel" id="shop-panel" hidden>
-            <div class="shop-heading"><span>Arma inicial · créditos disponibles</span><strong id="shop-cash">$100</strong></div>
+            <div class="shop-heading"><span>Equipo para esta ronda · créditos disponibles</span><strong id="shop-cash">$100</strong></div>
+            <p class="armory-countdown" id="armory-countdown" role="timer" aria-label="Tiempo de preparación">
+              Comienza en <strong id="armory-countdown-value">15</strong> segundos
+            </p>
             <div class="weapon-grid">
               <button class="weapon-card selected" type="button" data-weapon="sidearm">
-                <strong>Pulso</strong><small>Equilibrado · 18 cargas</small><span>GRATIS</span>
+                <strong>Pulso</strong><small>Calibre bajo · 18 cargas</small><span>GRATIS</span>
               </button>
               <button class="weapon-card" type="button" data-weapon="carbine">
-                <strong>Carabina</strong><small>Precisa · 24 cargas</small><span>$400</span>
+                <strong>Carabina</strong><small>Calibre medio · 24 cargas</small><span>$400</span>
               </button>
               <button class="weapon-card" type="button" data-weapon="rapid">
-                <strong>Ráfaga</strong><small>Rápida · 32 cargas</small><span>$600</span>
+                <strong>Ráfaga</strong><small>Calibre bajo · 32 cargas</small><span>$600</span>
               </button>
               <button class="weapon-card" type="button" data-weapon="lance">
-                <strong>Lanza</strong><small>Potente · 6 cargas</small><span>$700</span>
+                <strong>Lanza</strong><small>Calibre alto · 6 cargas</small><span>$700</span>
               </button>
             </div>
             <section class="armor-shop" aria-labelledby="armor-shop-heading">
@@ -201,13 +204,13 @@
     </nav>
   </main>
 
-  <script src="src/level.js?v=match-4-rounds-v5"></script>
+  <script src="src/level.js?v=match-4-rounds-v6"></script>
   <script src="src/input.js"></script>
   <script src="src/audio.js?v=match-4-rounds-v4"></script>
-  <script src="src/weapons.js"></script>
+  <script src="src/weapons.js?v=match-4-rounds-v5"></script>
   <script src="src/player.js"></script>
   <script src="src/renderer.js"></script>
   <script src="src/scene.js?v=match-4-rounds-v4"></script>
-  <script src="src/main.js?v=match-4-rounds-v4"></script>
+  <script src="src/main.js?v=match-4-rounds-v5"></script>
 </body>
 </html>

@@ -27,6 +27,8 @@
   const shopCashLabel = document.getElementById("shop-cash");
   const shopPanel = document.getElementById("shop-panel");
   const shopFeedback = document.getElementById("shop-feedback");
+  const armoryCountdownLabel = document.getElementById("armory-countdown");
+  const armoryCountdownValue = document.getElementById("armory-countdown-value");
   const armorCards = [...document.querySelectorAll(".armor-card[data-armor]")];
   const matchResults = document.getElementById("match-results");
   const matchScore = document.getElementById("match-score");
@@ -110,6 +112,32 @@
   let hitMarkerTime = 0;
   let alertClock = 0;
   let lastTime = 0;
+  let armoryCountdownInterval = null;
+
+  function stopArmoryCountdown() {
+    if (armoryCountdownInterval === null) return;
+    window.clearInterval(armoryCountdownInterval);
+    armoryCountdownInterval = null;
+  }
+
+  function startArmoryCountdown() {
+    stopArmoryCountdown();
+    let secondsRemaining = 15;
+    armoryCountdownValue.textContent = String(secondsRemaining);
+    armoryCountdownInterval = window.setInterval(() => {
+      if (state !== "armory") {
+        stopArmoryCountdown();
+        return;
+      }
+      secondsRemaining--;
+      if (secondsRemaining <= 0) {
+        armoryCountdownLabel.textContent = "Desplegando...";
+        start();
+        return;
+      }
+      armoryCountdownValue.textContent = String(secondsRemaining);
+    }, 1000);
+  }
 
   function reset() {
     map = level.maps[gameMode];
@@ -305,6 +333,7 @@
   }
 
   function showLobby() {
+    stopArmoryCountdown();
     state = "lobby";
     reset();
     matchResults.hidden = true;
@@ -331,6 +360,7 @@
   }
 
   function showArmory(message = "") {
+    stopArmoryCountdown();
     state = "armory";
     input.clearPendingActions();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -358,10 +388,12 @@
     shopFeedback.textContent = "Elige arma y blindaje antes de desplegarte.";
     setCombatWidgets(false);
     updateShop();
+    startArmoryCountdown();
     audio.select();
   }
 
   function showMatchResults(won, message) {
+    stopArmoryCountdown();
     state = "results";
     input.clearPendingActions();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -467,6 +499,7 @@
   }
 
   function start() {
+    stopArmoryCountdown();
     audio.unlock();
     reset();
     input.clearPendingActions();
@@ -901,6 +934,7 @@
     bot.fireCooldown -= dt;
 
     if (distance < 24 && bot.fireCooldown <= 0) {
+      const botWeapon = weapons[bot.weaponId] || weapons.sidearm;
       const weaponRank = Math.max(0, ["sidearm", "carbine", "rapid", "lance"].indexOf(bot.weaponId));
       const origin = { x: bot.x, y: 1.15, z: bot.z };
       const targetPosition = { x: target.x, y: target.y, z: target.z };
@@ -919,8 +953,8 @@
           life: .16, enemy: true
         });
         if (Math.random() < .14 + weaponRank * .02) {
+          const damage = Math.max(4, botWeapon.damage * .18 + Math.random() * 2);
           if (target.isPlayer) {
-            const damage = 4 + Math.random() * 2 + weaponRank * 1.5;
             const absorbed = Math.min(player.armor, damage * .65);
             player.armor -= absorbed;
             player.health = Math.max(0, player.health - (damage - absorbed));
@@ -930,7 +964,6 @@
               bot.cash = (bot.cash || 0) + 100;
             }
           } else {
-            const damage = 4 + Math.random() * 2 + weaponRank * 1.5;
             const absorbed = Math.min(target.target.armor || 0, damage * .65);
             target.target.armor = Math.max(0, (target.target.armor || 0) - absorbed);
             target.target.health -= damage - absorbed;

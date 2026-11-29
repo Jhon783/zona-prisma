@@ -64,10 +64,10 @@
     { x: -14, z: -7 }
   ];
   const teamBotSpawns = [
-    { x: -4, z: 15, team: "blue" }, { x: 4, z: 17, team: "blue" },
-    { x: 0, z: 11, team: "blue" },
-    { x: -12, z: -14, team: "red" }, { x: 14, z: -12, team: "red" },
-    { x: -16, z: 11, team: "red" }, { x: 16, z: 14, team: "red" }
+    { x: -4, z: 16, team: "blue" }, { x: 4, z: 16, team: "blue" },
+    { x: 0, z: 12, team: "blue" },
+    { x: -5, z: -16, team: "red" }, { x: -1, z: -15, team: "red" },
+    { x: 3, z: -16, team: "red" }, { x: 1, z: -12, team: "red" }
   ];
 
   const maps = {
