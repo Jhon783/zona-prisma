@@ -1,0 +1,344 @@
+(() => {
+  class GameScene {
+    constructor(renderer, { minimap, compass, mapSector, crosshair }) {
+      this.renderer = renderer;
+      this.minimap = minimap;
+      this.minimapContext = minimap.getContext("2d");
+      this.compass = compass;
+      this.mapSector = mapSector;
+      this.crosshair = crosshair;
+    }
+
+    render(game) {
+      this.renderer.begin(game.player, game.aiming);
+      this.crosshair.classList.toggle("aiming", game.aiming);
+      this.drawArena(game);
+      for (const bot of game.bots) this.drawBot(bot);
+      this.drawTracers(game.tracers);
+      this.drawWeapon(game.player, game.characterId);
+      if (game.playing) this.drawMinimap(game);
+    }
+
+    drawArena(game) {
+      const { map, vehicles, loot, elapsed, zoneRadius, weapons } = game;
+      const renderer = this.renderer;
+      renderer.drawCube(0, -.38, 0, 100, .08, 100, [.08, .3, .46]);
+      renderer.drawSphere(0, -1.65, 0, map.bounds + 4, 1.65, map.bounds + 4, [.38, .3, .2]);
+      const groundColor = map.teamMode ? [.29, .37, .38] : [.25, .43, .28];
+      renderer.drawCube(0, -.08, 0, map.bounds, .08, map.bounds, groundColor);
+
+      for (const patch of map.terrain) {
+        renderer.drawCube(patch.x, .012, patch.z, patch.w / 2, .012, patch.d / 2, patch.color);
+      }
+      for (const road of map.roads) {
+        renderer.drawCube(road.x, .041, road.z, road.w / 2, .018, road.d / 2, [.19, .24, .25]);
+        const horizontal = road.w >= road.d;
+        renderer.drawCube(
+          road.x, .062, road.z,
+          horizontal ? road.w / 2 : .035, .006,
+          horizontal ? .035 : road.d / 2,
+          [.69, .62, .39]
+        );
+      }
+
+      if (map.teamMode) {
+        for (let coordinate = -20; coordinate <= 20; coordinate += 4) {
+          renderer.drawCube(coordinate, .012, 0, .025, .008, 21.5, [.36, .44, .43]);
+          renderer.drawCube(0, .013, coordinate, 21.5, .008, .025, [.36, .44, .43]);
+        }
+        const wallColor = [.19, .29, .32];
+        renderer.drawCube(0, 2.2, -23.6, 24, 2.2, .4, wallColor);
+        renderer.drawCube(0, 2.2, 23.6, 24, 2.2, .4, wallColor);
+        renderer.drawCube(-23.6, 2.2, 0, .4, 2.2, 24, wallColor);
+        renderer.drawCube(23.6, 2.2, 0, .4, 2.2, 24, wallColor);
+      }
+
+      for (const obstacle of map.teamObstacles) {
+        renderer.drawCube(
+          obstacle.x, obstacle.h / 2, obstacle.z,
+          obstacle.w / 2, obstacle.h / 2, obstacle.d / 2,
+          obstacle.color
+        );
+        renderer.drawCube(
+          obstacle.x, obstacle.h + .025, obstacle.z,
+          obstacle.w / 2 + .035, .035, obstacle.d / 2 + .035,
+          [.48, .7, .62]
+        );
+      }
+
+      for (const building of map.buildings) {
+        renderer.drawCube(
+          building.x, building.h / 2, building.z,
+          building.w / 2, building.h / 2, building.d / 2,
+          building.color
+        );
+        renderer.drawCube(
+          building.x, building.h + .04, building.z,
+          building.w / 2 + .12, .08, building.d / 2 + .12,
+          [.66, .64, .54]
+        );
+        for (const offset of [-.25, .25]) {
+          renderer.drawCube(
+            building.x + building.w * offset,
+            building.h * .62,
+            building.z - building.d / 2 - .025,
+            .42, .34, .025,
+            [.2, .47, .54]
+          );
+        }
+      }
+
+      for (const tree of map.trees) {
+        renderer.drawCube(tree.x, 1.2, tree.z, .2, 1.2, .2, [.34, .24, .14]);
+        renderer.drawSphere(tree.x, 2.8, tree.z, 1.05, 1.25, 1.05, [.2, .48, .27]);
+      }
+
+      for (const cactus of map.desert) {
+        renderer.drawCube(cactus.x, .85, cactus.z, .16, .85, .16, [.23, .48, .31]);
+        renderer.drawCube(cactus.x - .3, 1, cactus.z, .3, .09, .1, [.23, .48, .31]);
+        renderer.drawCube(cactus.x - .5, 1.2, cactus.z, .09, .3, .1, [.23, .48, .31]);
+      }
+
+      for (const vehicle of vehicles) {
+        if (vehicle.kind === "car") this.drawCar(vehicle);
+        else this.drawMotorcycle(vehicle);
+      }
+
+      for (const item of loot) {
+        if (!item.active) continue;
+        const weapon = item.weaponId && weapons[item.weaponId];
+        const color = item.type === "armor"
+          ? [.3, .62, .96]
+          : item.type === "medkit" ? [.28, .82, .56] : weapon ? weapon.color : [.86, .86, .86];
+        renderer.drawCube(item.x, .48, item.z, .3, .3, .3, color, elapsed * .65);
+        renderer.drawSphere(item.x, .93, item.z, .11, .11, .11, [.9, .96, .87]);
+      }
+
+      const segments = 56;
+      for (let i = 0; i < segments; i++) {
+        const angle = i * Math.PI * 2 / segments;
+        const x = map.zoneCenterX + Math.cos(angle) * zoneRadius;
+        const z = map.zoneCenterZ + Math.sin(angle) * zoneRadius;
+        renderer.drawCube(x, .08, z, .09, .04, .25, [.18, .92, .78], angle);
+      }
+
+      const wallSegments = 42;
+      const wallHeight = map.teamMode ? 1.9 : 1.2;
+      for (let i = 0; i < wallSegments; i++) {
+        const angle = i * Math.PI * 2 / wallSegments;
+        const x = map.zoneCenterX + Math.cos(angle) * zoneRadius;
+        const z = map.zoneCenterZ + Math.sin(angle) * zoneRadius;
+        renderer.drawCube(x, wallHeight, z, .075, wallHeight, zoneRadius * Math.PI / wallSegments * .84, [.12, .53, .58], -angle);
+      }
+    }
+
+    drawCar(car) {
+      const renderer = this.renderer;
+      const rotatePoint = (x, z) => ({
+        x: car.x + x * Math.cos(car.angle) + z * Math.sin(car.angle),
+        z: car.z - x * Math.sin(car.angle) + z * Math.cos(car.angle)
+      });
+      renderer.drawCube(car.x, .55, car.z, 1.45, .42, .76, car.color, car.angle);
+      renderer.drawCube(
+        car.x - Math.sin(car.angle) * .1, 1.08, car.z - Math.cos(car.angle) * .1,
+        .75, .35, .58, [.25, .38, .42], car.angle
+      );
+      for (const x of [-.95, .95]) {
+        for (const z of [-.62, .62]) {
+          const wheel = rotatePoint(x, z);
+          renderer.drawSphere(wheel.x, .29, wheel.z, .25, .25, .2, [.08, .1, .11]);
+        }
+      }
+    }
+
+    drawMotorcycle(motorcycle) {
+      const renderer = this.renderer;
+      const rotatePoint = (x, z) => ({
+        x: motorcycle.x + x * Math.cos(motorcycle.angle) + z * Math.sin(motorcycle.angle),
+        z: motorcycle.z - x * Math.sin(motorcycle.angle) + z * Math.cos(motorcycle.angle)
+      });
+      for (const z of [-.72, .72]) {
+        const wheel = rotatePoint(0, z);
+        renderer.drawSphere(wheel.x, .27, wheel.z, .23, .23, .23, [.08, .1, .11]);
+      }
+      renderer.drawCube(motorcycle.x, .57, motorcycle.z, .28, .22, .58, motorcycle.color, motorcycle.angle);
+      renderer.drawCube(
+        motorcycle.x + Math.cos(motorcycle.angle) * .14, .92, motorcycle.z - Math.sin(motorcycle.angle) * .14,
+        .36, .06, .08, [.45, .54, .55], motorcycle.angle
+      );
+    }
+
+    drawMinimap(game) {
+      const { map, zoneRadius, loot, vehicles, bots, player } = game;
+      const size = this.minimap.width;
+      const center = size / 2;
+      const radius = center - 5;
+      const scale = radius / map.bounds;
+      const ctx = this.minimapContext;
+      const pointX = x => center + (x - map.zoneCenterX) * scale;
+      const pointY = z => center + (z - map.zoneCenterZ) * scale;
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(center, center, radius, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = "#132b38";
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = map.teamMode ? "#3d5650" : "#315c45";
+      ctx.beginPath();
+      ctx.arc(center, center, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (const patch of map.terrain) {
+        ctx.fillStyle = patch.color[0] > .5 ? "#aa8755" : "#58615b";
+        ctx.fillRect(
+          pointX(patch.x - patch.w / 2),
+          pointY(patch.z - patch.d / 2),
+          patch.w * scale,
+          patch.d * scale
+        );
+      }
+      for (const road of map.roads) {
+        ctx.fillStyle = "#343e43";
+        ctx.fillRect(pointX(road.x - road.w / 2), pointY(road.z - road.d / 2), road.w * scale, road.d * scale);
+      }
+      for (const building of map.buildings) {
+        ctx.fillStyle = "#899093";
+        ctx.fillRect(pointX(building.x - building.w / 2), pointY(building.z - building.d / 2), building.w * scale, building.d * scale);
+      }
+
+      ctx.beginPath();
+      ctx.arc(pointX(map.zoneCenterX), pointY(map.zoneCenterZ), zoneRadius * scale, 0, Math.PI * 2);
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#78f0d0";
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (const item of loot) {
+        if (!item.active) continue;
+        ctx.fillStyle = item.type === "armor" ? "#69baff" : item.type === "medkit" ? "#64e69f" : "#ffd16f";
+        ctx.fillRect(pointX(item.x) - 2, pointY(item.z) - 2, 4, 4);
+      }
+      for (const vehicle of vehicles) {
+        ctx.fillStyle = "#e6e9e9";
+        ctx.fillRect(pointX(vehicle.x) - 2, pointY(vehicle.z) - 2, 4, 4);
+      }
+      for (const bot of bots) {
+        if (!bot.alive) continue;
+        ctx.fillStyle = map.teamMode && bot.team === "blue" ? "#67baff" : "#ff716e";
+        ctx.beginPath();
+        ctx.arc(pointX(bot.x), pointY(bot.z), 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.save();
+      ctx.translate(pointX(player.x), pointY(player.z));
+      ctx.rotate(player.yaw);
+      ctx.beginPath();
+      ctx.moveTo(0, -7);
+      ctx.lineTo(-5, 5);
+      ctx.lineTo(5, 5);
+      ctx.closePath();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(center, center, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#9cabb2";
+      ctx.stroke();
+
+      const heading = (player.yaw * 180 / Math.PI + 360) % 360;
+      const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      this.compass.textContent = `${directions[Math.round(heading / 45) % directions.length]} · ${String(Math.round(heading)).padStart(3, "0")}°`;
+      const eastWest = player.x < -10 ? "O" : player.x > 10 ? "E" : "";
+      const northSouth = player.z < -10 ? "N" : player.z > 10 ? "S" : "";
+      this.mapSector.textContent = [northSouth, eastWest].filter(Boolean).join("") || "CENTRO";
+    }
+
+    drawBot(bot) {
+      if (!bot.alive) return;
+      const renderer = this.renderer;
+      const bodyColor = bot.color;
+      const yaw = bot.yaw || 0;
+      const forwardX = Math.sin(yaw);
+      const forwardZ = -Math.cos(yaw);
+      const sideX = Math.cos(yaw);
+      const sideZ = Math.sin(yaw);
+      const rotation = Math.PI - yaw;
+      const weaponX = bot.x + forwardX * .58;
+      const weaponZ = bot.z + forwardZ * .58;
+      renderer.drawCube(bot.x, .95, bot.z, .3, .43, .22, bodyColor, rotation);
+      renderer.drawCube(bot.x, 1.05, bot.z - forwardZ * .27, .23, .3, .13, [.18, .24, .28], rotation);
+      renderer.drawCube(bot.x - sideX * .15, .34, bot.z - sideZ * .15, .13, .32, .14, [.16, .2, .23], rotation);
+      renderer.drawCube(bot.x + sideX * .15, .34, bot.z + sideZ * .15, .13, .32, .14, [.16, .2, .23], rotation);
+      renderer.drawSphere(bot.x, 1.57, bot.z, .24, .25, .23, [.68, .53, .42]);
+      renderer.drawCube(bot.x, 1.79, bot.z, .28, .1, .27, [.16, .22, .27], rotation);
+      renderer.drawCube(bot.x + forwardX * .22, 1.61, bot.z + forwardZ * .22, .16, .075, .035, [.18, .9, .8], rotation);
+      renderer.drawCube(bot.x - sideX * .36, 1.03, bot.z - sideZ * .36, .12, .31, .12, bodyColor, rotation);
+      renderer.drawCube(bot.x + sideX * .36, 1.03, bot.z + sideZ * .36, .12, .31, .12, bodyColor, rotation);
+      renderer.drawCube(weaponX, 1.12, weaponZ, .09, .09, .28, [.16, .23, .28], rotation);
+      if (bot.shotFlash > 0) {
+        const flashX = bot.x + forwardX * .9;
+        const flashZ = bot.z + forwardZ * .9;
+        renderer.drawSphere(flashX, 1.12, flashZ, .12, .12, .12, [1, .49, .24]);
+      }
+    }
+
+    drawWeapon(player, characterId) {
+      const renderer = this.renderer;
+      const cosPitch = Math.cos(player.pitch);
+      const forward = [
+        Math.sin(player.yaw) * cosPitch,
+        Math.sin(player.pitch),
+        -Math.cos(player.yaw) * cosPitch
+      ];
+      const right = [Math.cos(player.yaw), 0, Math.sin(player.yaw)];
+      const up = [
+        -Math.sin(player.yaw) * Math.sin(player.pitch),
+        cosPitch,
+        Math.cos(player.yaw) * Math.sin(player.pitch)
+      ];
+      const origin = [player.x, player.eyeY, player.z];
+      const point = (forwardDistance, rightDistance, upDistance) => [
+        origin[0] + forward[0] * forwardDistance + right[0] * rightDistance + up[0] * upDistance,
+        origin[1] + forward[1] * forwardDistance + right[1] * rightDistance + up[1] * upDistance,
+        origin[2] + forward[2] * forwardDistance + right[2] * rightDistance + up[2] * upDistance
+      ];
+      const body = point(.93, .3, -.35);
+      const barrel = point(1.2, .3, -.32);
+      const grip = point(.82, .3, -.52);
+      const rotation = Math.PI - player.yaw;
+      const sleeve = point(.47, .47, -.49);
+      const hand = point(.77, .39, -.36);
+      const sleeveColor = characterId === "maya" ? [.52, .23, .34] : [.19, .31, .39];
+      renderer.drawCube(sleeve[0], sleeve[1], sleeve[2], .13, .13, .24, sleeveColor, rotation);
+      renderer.drawCube(hand[0], hand[1], hand[2], .06, .055, .08, [.14, .17, .18], rotation);
+      renderer.drawCube(body[0], body[1], body[2], .11, .09, .23, [.13, .22, .27], rotation);
+      renderer.drawCube(barrel[0], barrel[1], barrel[2], .06, .06, .16, player.weapon.color, rotation);
+      renderer.drawCube(grip[0], grip[1], grip[2], .06, .12, .07, [.16, .3, .33], rotation);
+      if (player.shotFlash > 0) {
+        const flash = point(1.36, .35, -.24);
+        renderer.drawSphere(flash[0], flash[1], flash[2], .11, .11, .11, [1, .83, .36]);
+      }
+    }
+
+    drawTracers(tracers) {
+      const renderer = this.renderer;
+      for (const tracer of tracers) {
+        for (let distance = 1; distance < tracer.distance; distance += 1.6) {
+          const x = tracer.x + tracer.direction.x * distance;
+          const y = tracer.y + tracer.direction.y * distance;
+          const z = tracer.z + tracer.direction.z * distance;
+          const color = tracer.enemy ? [1, .32, .25] : [1, .86, .48];
+          renderer.drawSphere(x, y, z, .03, .03, .03, color);
+        }
+      }
+    }
+  }
+
+  window.GameScene = GameScene;
+})();

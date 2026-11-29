@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101820">
+  <title>Zona Prisma: combate en la isla</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Zona Prisma: combate en la isla">
+        <span class="brand-mark" aria-hidden="true">◇</span>
+        <span>
+          <strong>Zona Prisma</strong>
+          <small>Combate en la isla</small>
+        </span>
+      </a>
+      <div class="hud" aria-label="Estado de la partida">
+        <div class="hud-card"><span id="population-label">Jugadores</span><strong id="remaining">20</strong></div>
+        <div class="hud-card health-card"><span>Salud</span><strong id="health">100</strong></div>
+        <div class="hud-card armor-card"><span>Blindaje</span><strong id="armor">0</strong></div>
+        <div class="hud-card"><span>Cargador</span><strong id="ammo">18 / 72</strong></div>
+        <div class="hud-card kills-card"><span>Bajas</span><strong id="kills">0</strong></div>
+        <div class="hud-card zone-card"><span>Zona</span><strong id="zone-timer">120s</strong></div>
+        <div class="hud-card money-card"><span>Créditos</span><strong id="cash">$800</strong></div>
+      </div>
+    </header>
+
+    <section class="game-frame" aria-label="Partida 3D en la isla">
+      <canvas id="game" width="960" height="540" aria-label="Vista en primera persona de la arena Zona Prisma"></canvas>
+      <div class="crosshair" id="crosshair" aria-hidden="true"><i></i><b></b></div>
+      <div class="match-alert" id="match-alert" aria-live="polite" hidden></div>
+      <div class="mode-badge" id="mode-badge" hidden></div>
+      <div class="compass" id="compass" aria-label="Rumbo actual" hidden></div>
+      <section class="minimap-shell" id="minimap-shell" aria-label="Minimapa de la isla" hidden>
+        <div class="minimap-heading"><span>SECTOR</span><strong id="map-sector">CENTRO</strong></div>
+        <canvas id="minimap" width="176" height="176" aria-label="Posición, rivales, botín y zona segura"></canvas>
+      </section>
+      <ol class="kill-feed" id="kill-feed" aria-label="Registro de combate" aria-live="polite" hidden></ol>
+      <div class="interaction-prompt" id="interaction-prompt" hidden>
+        <span id="interaction-text">E · Conducir</span>
+        <button type="button" id="interaction-button" aria-label="Interactuar">E</button>
+      </div>
+      <div class="combat-dock" id="combat-dock" hidden>
+        <div class="weapon-slots" aria-label="Armas equipadas">
+          <button class="weapon-slot active" type="button" data-slot="0" aria-label="Cambiar al arma 1">
+            <span class="slot-number">1</span><strong id="slot-1-name">Pulso</strong><small id="slot-1-ammo">18</small>
+          </button>
+          <button class="weapon-slot empty" type="button" data-slot="1" aria-label="Cambiar al arma 2">
+            <span class="slot-number">2</span><strong id="slot-2-name">VACÍO</strong><small id="slot-2-ammo">—</small>
+          </button>
+        </div>
+        <button class="heal-button" id="heal-button" type="button" aria-label="Usar botiquín">
+          BOTIQUÍN <strong id="medkits">0</strong><small>Q</small>
+        </button>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="dialog">
+          <div class="dialog-icon" id="dialog-icon" aria-hidden="true">◇</div>
+          <p class="eyebrow">ZONA PRISMA · OPERACIONES</p>
+          <h1 id="dialog-title">Prepara tu partida</h1>
+          <p id="dialog-copy">Elige tu apariencia, un modo y el equipamiento para desplegarte en la isla.</p>
+          <section class="lobby-section" id="character-section" aria-labelledby="character-heading">
+            <div class="section-heading">
+              <span id="character-heading">Tu personaje</span>
+              <small>2 apariencias disponibles</small>
+            </div>
+            <div class="character-grid">
+              <button class="character-card selected" type="button" data-character="nico" aria-pressed="true">
+                <span class="character-art character-nico" aria-hidden="true"><i></i><b></b></span>
+                <span class="character-info"><strong>Nico</strong><small>Explorador · Hombre</small></span>
+                <span class="character-check" aria-hidden="true">✓</span>
+              </button>
+              <button class="character-card" type="button" data-character="maya" aria-pressed="false">
+                <span class="character-art character-maya" aria-hidden="true"><i></i><b></b></span>
+                <span class="character-info"><strong>Maya</strong><small>Exploradora · Mujer</small></span>
+                <span class="character-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+          </section>
+          <section class="lobby-section" id="mode-section" aria-labelledby="mode-heading">
+            <div class="section-heading">
+              <span id="mode-heading">Modo de juego</span>
+              <small>Combates de práctica contra bots</small>
+            </div>
+            <div class="mode-grid">
+              <button class="mode-card selected" type="button" data-mode="island" aria-pressed="true">
+                <span class="mode-icon" aria-hidden="true">⌁</span>
+                <span><strong>Isla abierta</strong><small>20 jugadores · todos contra todos</small></span>
+                <b class="mode-check" aria-hidden="true">✓</b>
+              </button>
+              <button class="mode-card" type="button" data-mode="teams" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">⟷</span>
+                <span><strong>Duelo por equipos</strong><small>4 vs 4 · protege a tu escuadrón</small></span>
+                <b class="mode-check" aria-hidden="true">✓</b>
+              </button>
+            </div>
+          </section>
+          <div class="shop-panel" id="shop-panel" hidden>
+            <div class="shop-heading"><span>Arma inicial · créditos disponibles</span><strong id="shop-cash">$800</strong></div>
+            <div class="weapon-grid">
+              <button class="weapon-card selected" type="button" data-weapon="sidearm">
+                <strong>Pulso</strong><small>Equilibrado · 18 cargas</small><span>GRATIS</span>
+              </button>
+              <button class="weapon-card" type="button" data-weapon="carbine">
+                <strong>Carabina</strong><small>Precisa · 24 cargas</small><span>$400</span>
+              </button>
+              <button class="weapon-card" type="button" data-weapon="rapid">
+                <strong>Ráfaga</strong><small>Rápida · 32 cargas</small><span>$600</span>
+              </button>
+              <button class="weapon-card" type="button" data-weapon="lance">
+                <strong>Lanza</strong><small>Potente · 6 cargas</small><span>$700</span>
+              </button>
+            </div>
+            <small class="shop-feedback" id="shop-feedback">Acércate a las cajas brillantes para recoger armas.</small>
+          </div>
+          <button id="start-button" type="button">Entrar a la partida</button>
+          <div class="pause-actions" id="pause-actions" hidden>
+            <button id="exit-match-button" type="button">Salir de la partida</button>
+          </div>
+          <form class="exit-feedback" id="exit-feedback-form" aria-labelledby="exit-feedback-title" hidden>
+            <h2 id="exit-feedback-title">¿Por qué quieres salir?</h2>
+            <p>Elige un motivo; si quieres, añade un comentario. No se envía ni se guarda fuera de esta sesión.</p>
+            <label for="exit-reason">Motivo</label>
+            <select id="exit-reason" name="reason" required>
+              <option value="">Selecciona una opción</option>
+              <option value="break">Necesito hacer una pausa</option>
+              <option value="mode">Quiero cambiar de modo</option>
+              <option value="technical">Tuve un problema técnico</option>
+              <option value="match">No me gustó esta partida</option>
+              <option value="other">Otro motivo</option>
+            </select>
+            <label id="exit-details-label" for="exit-details">Comentario adicional (opcional)</label>
+            <textarea id="exit-details" name="details" rows="3" maxlength="280" placeholder="Escribe aquí el motivo si quieres"></textarea>
+            <div class="exit-actions">
+              <button id="cancel-exit-button" type="button">Volver a la partida</button>
+              <button id="confirm-exit-button" type="submit" disabled>Confirmar salida</button>
+            </div>
+          </form>
+          <small class="dialog-hint" id="dialog-hint">WASD mover · Shift correr · E vehículo · Q botiquín</small>
+        </div>
+      </div>
+    </section>
+
+    <footer class="help">
+      <span><b>Mover</b> W / A / S / D</span>
+      <span><b>Saltar</b> Espacio</span>
+      <span><b>Apuntar</b> Clic derecho</span>
+      <span><b>Disparar</b> Clic izquierdo</span>
+      <span><b>Recargar</b> R</span>
+      <span><b>Armas</b> 1 / 2</span>
+      <span><b>Correr</b> Shift</span>
+      <span><b>Botiquín</b> Q</span>
+      <span><b>Vehículo</b> E</span>
+      <span><b>Pausa</b> Esc</span>
+    </footer>
+
+    <nav class="touch-controls" aria-label="Controles táctiles" hidden>
+      <div class="touch-pad">
+        <button type="button" data-key="KeyW" aria-label="Avanzar">▲</button>
+        <button type="button" data-key="KeyA" aria-label="Mover a la izquierda">◀</button>
+        <button type="button" data-key="KeyS" aria-label="Retroceder">▼</button>
+        <button type="button" data-key="KeyD" aria-label="Mover a la derecha">▶</button>
+      </div>
+      <div class="touch-actions">
+        <button type="button" id="interact-touch" aria-label="Interactuar">E</button>
+        <button type="button" id="heal-touch" aria-label="Usar botiquín">+</button>
+        <button type="button" id="jump-touch" aria-label="Saltar">⤒</button>
+        <button type="button" id="reload-touch" aria-label="Recargar">↻</button>
+        <button type="button" id="fire-touch" aria-label="Disparar">✦</button>
+      </div>
+    </nav>
+  </main>
+
+  <script src="src/level.js"></script>
+  <script src="src/input.js"></script>
+  <script src="src/weapons.js"></script>
+  <script src="src/player.js"></script>
+  <script src="src/renderer.js"></script>
+  <script src="src/scene.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

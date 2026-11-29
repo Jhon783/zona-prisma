@@ -1,0 +1,22 @@
+# Zona Prisma
+
+Prototipo 3D local de combate contra bots. Abre `index.html` en el navegador para jugar; no necesita servidor, base de datos ni recursos externos.
+
+## Estructura
+
+- `index.html`: estructura del lobby, HUD, controles y carga los módulos.
+- `styles.css`: estilos y diseño adaptable a escritorio y móvil.
+- `src/main.js`: coordina la partida, el HUD, las compras y los estados de lobby/pausa.
+- `src/scene.js`: dibuja el escenario, los personajes, las armas y el minimapa.
+- `src/renderer.js`: funciones WebGL de bajo nivel para dibujar geometría.
+- `src/level.js`: mapas, obstáculos, botín y posiciones iniciales de bots.
+- `src/player.js`: movimiento, salud, blindaje y equipamiento del jugador.
+- `src/input.js`: teclado, ratón y controles táctiles.
+- `src/weapons.js`: atributos de las armas.
+
+## Modos y controles
+
+- **Isla abierta:** partida de 20 participantes contra bots, sin tienda en el lobby.
+- **Duelo por equipos:** partida 4 vs 4; la tienda del lobby permite comprar el arma inicial.
+- **Esc:** pausa. Desde ahí puedes continuar o salir; salir abre una pregunta de motivo antes de volver al lobby. El comentario no se envía ni se guarda.
+- **WASD**, **Espacio**, **Shift**, **E**, **Q**, **R**, **1/2** y clic izquierdo/derecho: movimiento, salto, correr, vehículo, botiquín, recarga, cambio de arma, disparo y apuntado.
