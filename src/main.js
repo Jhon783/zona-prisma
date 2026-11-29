@@ -1322,6 +1322,8 @@
   }
 
   window.addEventListener("keydown", event => {
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select"))) return;
     if (event.code === "Enter" && state === "lobby") enterSelectedMode();
     else if (event.code === "Enter" && state === "armory") start();
     else if (event.code === "Enter" && state === "results") showLobby();

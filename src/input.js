@@ -15,6 +15,8 @@
       this.touchMode = navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
 
       window.addEventListener("keydown", event => {
+        const target = event.target;
+        if (target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select"))) return;
         const code = event.code;
         if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) {
           event.preventDefault();
