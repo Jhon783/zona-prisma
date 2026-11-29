@@ -38,6 +38,7 @@ Para probarlo localmente, desde la raíz del proyecto ejecuta `python -m http.se
 
 - Acceso disponible con correo/contraseña, Google o como invitado. El invitado puede vincular Google o correo más adelante para conservar el UID y el progreso futuro.
 - Facebook está pendiente de una app de Meta y de configurar su App ID y App Secret directamente en Firebase Console. No introduzcas el secreto en el repositorio ni en el chat.
+- Para habilitar Facebook: crea una app en Meta, agrega el producto Facebook Login y registra `https://zona-prisma.firebaseapp.com/__/auth/handler` como URI de redirección OAuth válida; después activa el proveedor en Firebase Authentication con el App ID y App Secret y cambia `facebookEnabled` a `true` en `src/firebase-config.js`.
 - Se exige declarar tener al menos 18 años. Se guarda un rango de edad, no la fecha de nacimiento. Nombre real, género, país y ciudad son opcionales.
 - Firebase Authentication gestiona el acceso. El perfil se guarda en Firestore en `southamerica-east1`; las reglas de producción están en `firestore.rules`.
 - Antes de permitir escrituras, publica las reglas de Firestore en Firebase Console (Build → Firestore Database → Rules) o, con Firebase CLI autenticada, ejecuta `firebase deploy --only firestore:rules`.
