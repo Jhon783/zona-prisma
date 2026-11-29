@@ -2,7 +2,13 @@
   class GameRenderer {
     constructor(canvas) {
       this.canvas = canvas;
-      this.gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+      const touchDevice = navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
+      this.pixelRatioLimit = touchDevice ? 1.25 : 2;
+      this.gl = canvas.getContext("webgl", {
+        antialias: !touchDevice,
+        alpha: false,
+        powerPreference: "low-power"
+      });
       if (!this.gl) throw new Error("Este navegador no pudo iniciar WebGL.");
 
       const gl = this.gl;
@@ -76,7 +82,7 @@
 
     begin(player, aiming = false) {
       const gl = this.gl;
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, this.pixelRatioLimit);
       const displayWidth = Math.max(1, Math.floor(this.canvas.clientWidth * pixelRatio));
       const displayHeight = Math.max(1, Math.floor(this.canvas.clientHeight * pixelRatio));
       if (this.canvas.width !== displayWidth || this.canvas.height !== displayHeight) {

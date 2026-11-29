@@ -10,6 +10,8 @@
       this.mouseDX = 0;
       this.mouseDY = 0;
       this.lastMouse = null;
+      this.lookPointerId = null;
+      this.lastTouch = null;
       this.touchMode = navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
 
       window.addEventListener("keydown", event => {
@@ -27,7 +29,31 @@
         this.fireHeld = false;
         this.aimHeld = false;
         this.lastMouse = null;
+        this.lookPointerId = null;
+        this.lastTouch = null;
       });
+
+      this.canvas.addEventListener("pointerdown", event => {
+        if (!this.touchMode || event.pointerType !== "touch") return;
+        event.preventDefault();
+        this.lookPointerId = event.pointerId;
+        this.lastTouch = { x: event.clientX, y: event.clientY };
+        this.canvas.setPointerCapture(event.pointerId);
+      });
+      this.canvas.addEventListener("pointermove", event => {
+        if (event.pointerId !== this.lookPointerId || !this.lastTouch) return;
+        this.mouseDX += event.clientX - this.lastTouch.x;
+        this.mouseDY += event.clientY - this.lastTouch.y;
+        this.lastTouch = { x: event.clientX, y: event.clientY };
+      });
+      const stopLooking = event => {
+        if (event.pointerId !== this.lookPointerId) return;
+        this.lookPointerId = null;
+        this.lastTouch = null;
+      };
+      this.canvas.addEventListener("pointerup", stopLooking);
+      this.canvas.addEventListener("pointercancel", stopLooking);
+      this.canvas.addEventListener("lostpointercapture", stopLooking);
 
       document.addEventListener("mousemove", event => {
         if (document.pointerLockElement === this.canvas) {
@@ -97,6 +123,16 @@
       jumpButton.addEventListener("pointerup", releaseJump);
       jumpButton.addEventListener("pointercancel", releaseJump);
       jumpButton.addEventListener("lostpointercapture", releaseJump);
+      const aimButton = document.getElementById("aim-touch");
+      const releaseAim = () => { this.aimHeld = false; };
+      aimButton.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        this.aimHeld = true;
+        aimButton.setPointerCapture(event.pointerId);
+      });
+      aimButton.addEventListener("pointerup", releaseAim);
+      aimButton.addEventListener("pointercancel", releaseAim);
+      aimButton.addEventListener("lostpointercapture", releaseAim);
       document.getElementById("reload-touch").addEventListener("pointerdown", event => {
         event.preventDefault();
         this.pressed.add("KeyR");

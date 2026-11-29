@@ -21,8 +21,9 @@
 
     update(dt, input, obstacles, arenaBounds) {
       const mouse = input.consumeLookDelta();
-      this.yaw += mouse.x * .0025;
-      this.pitch = Math.max(-1.15, Math.min(1.15, this.pitch - mouse.y * .0022));
+      const lookSensitivity = input.touchMode ? .004 : .0025;
+      this.yaw += mouse.x * lookSensitivity;
+      this.pitch = Math.max(-1.15, Math.min(1.15, this.pitch - mouse.y * lookSensitivity * .88));
       const turn = Number(input.isDown("ArrowRight")) - Number(input.isDown("ArrowLeft"));
       const lookVertical = Number(input.isDown("ArrowUp")) - Number(input.isDown("ArrowDown"));
       this.yaw += turn * 1.8 * dt;

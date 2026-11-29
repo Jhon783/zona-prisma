@@ -462,7 +462,7 @@
   function updateVehicle(dt) {
     const vehicle = vehicleSeat;
     const mouse = input.consumeLookDelta();
-    player.yaw += mouse.x * .0025;
+    player.yaw += mouse.x * (input.touchMode ? .004 : .0025);
     const steering = Number(input.isDown("KeyD", "ArrowRight")) - Number(input.isDown("KeyA", "ArrowLeft"));
     player.yaw += steering * (vehicle.kind === "car" ? 1.55 : 1.9) * dt;
     const throttle = Number(input.isDown("KeyW")) - Number(input.isDown("KeyS"));

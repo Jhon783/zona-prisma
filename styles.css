@@ -500,6 +500,7 @@ canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
   .hud-card span { font-size: 7px; }
   .hud-card strong { font-size: 12px; }
   .game-frame { border-radius: 11px; }
+  canvas#game { touch-action: none; }
   .minimap-shell { top: 7px; right: 7px; width: 119px; padding: 5px; }
   .minimap-shell canvas { width: 107px; height: 107px; }
   .compass { top: 38px; min-width: 70px; padding: 5px 7px; font-size: 9px; }
@@ -530,17 +531,35 @@ canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
     align-items: center;
     margin: 12px 3px 0;
     touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
   }
   .touch-pad {
     display: grid;
-    grid-template-columns: repeat(2, 43px);
-    grid-template-rows: repeat(2, 36px);
-    gap: 4px;
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(2, 42px);
+    grid-template-areas: ". up ." "left down right";
+    gap: 5px;
   }
-  .touch-actions { display: flex; gap: 7px; }
+  .touch-pad [data-key="KeyW"] { grid-area: up; }
+  .touch-pad [data-key="KeyA"] { grid-area: left; }
+  .touch-pad [data-key="KeyS"] { grid-area: down; }
+  .touch-pad [data-key="KeyD"] { grid-area: right; }
+  .touch-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(2, 44px);
+    gap: 5px;
+  }
+  .touch-hint {
+    display: none;
+    color: #a7bbc2;
+    font-size: 9px;
+    text-align: center;
+  }
   .touch-controls button {
-    width: 46px;
-    height: 40px;
+    width: 100%;
+    height: 100%;
     border: 1px solid #47616b;
     border-radius: 12px;
     background: #213740;
@@ -549,7 +568,36 @@ canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
     font-weight: 800;
     touch-action: none;
   }
-  .touch-actions button { width: 40px; height: 38px; }
+  .touch-actions button { border-radius: 50%; }
   .touch-controls button:active { background: #33545a; }
   .touch-controls[hidden] { display: none; }
+}
+
+@media (max-width: 760px) and (min-width: 400px) {
+  .touch-controls { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+  .touch-hint { display: block; grid-column: 1 / -1; }
+}
+
+@media (max-width: 399px) {
+  .touch-controls { gap: 5px; }
+  .touch-pad { grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(2, 40px); gap: 4px; }
+  .touch-actions { grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(2, 40px); gap: 4px; }
+  .touch-controls button { border-radius: 10px; font-size: 16px; }
+  .touch-actions button { border-radius: 50%; }
+}
+
+@media (max-width: 760px) and (orientation: landscape) and (max-height: 520px) {
+  body { min-height: 100dvh; padding: 6px; }
+  .topbar { flex-direction: row; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .brand { gap: 7px; }
+  .brand-mark { width: 30px; height: 30px; }
+  .brand strong { font-size: 14px; }
+  .brand small { display: none; }
+  .hud { width: auto; flex: 1; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .hud-card { min-width: 0; padding: 3px; }
+  .hud-card span { font-size: 6px; }
+  .hud-card strong { font-size: 10px; }
+  .game-frame canvas#game { height: calc(100dvh - 170px); min-height: 140px; max-height: 260px; }
+  .touch-controls { display: flex; margin-top: 6px; }
+  .touch-hint { display: none; }
 }
