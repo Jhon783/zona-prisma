@@ -73,7 +73,7 @@
   }
 
   let state = "lobby";
-  let cash = 800;
+  let cash = 100;
   let gameMode = "island";
   let characterId = "nico";
   let map = level.maps[gameMode];

@@ -168,11 +168,7 @@
       for (const item of loot) {
         if (!item.active) continue;
         const weapon = item.weaponId && weapons[item.weaponId];
-        const color = item.type === "armor"
-          ? [.3, .62, .96]
-          : item.type === "medkit" ? [.28, .82, .56] : weapon ? weapon.color : [.86, .86, .86];
-        renderer.drawCube(item.x, .48, item.z, .3, .3, .3, color, elapsed * .65);
-        renderer.drawSphere(item.x, .93, item.z, .11, .11, .11, [.9, .96, .87]);
+        this.drawLoot(item, weapon, elapsed);
       }
 
       const segments = 56;
@@ -191,6 +187,104 @@
         const z = map.zoneCenterZ + Math.sin(angle) * zoneRadius;
         renderer.drawCube(x, wallHeight, z, .075, wallHeight, zoneRadius * Math.PI / wallSegments * .84, [.12, .53, .58], -angle);
       }
+    }
+
+    drawLoot(item, weapon, elapsed) {
+      const renderer = this.renderer;
+      const bob = Math.sin(elapsed * 2.1 + item.x * .3) * .025;
+      let markerColor;
+      if (item.type === "armor") {
+        this.drawArmorPickup(item, bob);
+        markerColor = [.3, .62, .96];
+      } else if (item.type === "medkit") {
+        this.drawMedkitPickup(item, bob);
+        markerColor = [.28, .82, .56];
+      } else if (weapon) {
+        this.drawFloorWeapon(item, weapon, bob);
+        markerColor = weapon.color;
+      } else {
+        return;
+      }
+      renderer.drawSphere(item.x, .78 + bob, item.z, .065, .065, .065, markerColor);
+    }
+
+    drawFloorWeapon(item, weapon, bob) {
+      const renderer = this.renderer;
+      const y = .14 + bob;
+      const { x, z } = item;
+      const dark = [.09, .14, .17];
+      const metal = [.36, .46, .49];
+
+      if (weapon.id === "sidearm") {
+        renderer.drawCube(x, y + .09, z + .01, .09, .055, .15, weapon.color);
+        renderer.drawCube(x, y + .09, z - .2, .035, .03, .12, metal);
+        renderer.drawCube(x, y + .025, z + .1, .05, .09, .065, dark);
+        renderer.drawCube(x, y + .16, z - .015, .055, .025, .04, metal);
+        return;
+      }
+
+      const rapid = weapon.id === "rapid";
+      const heavy = weapon.id === "lance";
+      renderer.drawCube(x, y + .1, z, heavy ? .14 : .105, .065, heavy ? .27 : .21, weapon.color);
+      renderer.drawCube(
+        x, y + .09, z - (rapid ? .19 : .25),
+        heavy ? .11 : .08, .055, heavy ? .25 : rapid ? .17 : .27, dark
+      );
+      renderer.drawCube(
+        x, y + .09, z - (heavy ? .65 : rapid ? .43 : .56),
+        heavy ? .035 : .027, .027, heavy ? .33 : rapid ? .18 : .25, metal
+      );
+      renderer.drawCube(
+        x, y + .09, z - (heavy ? 1 : rapid ? .57 : .77),
+        heavy ? .07 : .045, .04, .075, dark
+      );
+      renderer.drawCube(
+        x, y + .1, z + (rapid ? .2 : .31),
+        rapid ? .07 : .09, .06, rapid ? .13 : .19, dark
+      );
+      renderer.drawCube(
+        x, y + .16, z + .025, .065, .11, .07, dark
+      );
+      renderer.drawCube(x + .075, y + .07, z + .16, .045, .075, .055, dark);
+      renderer.drawCube(x, y + .19, z - .045, heavy ? .1 : .065, .035, heavy ? .16 : .075, metal);
+      renderer.drawCube(x, y + .25, z - .045, heavy ? .075 : .05, .035, heavy ? .12 : .055, weapon.color);
+
+      if (rapid) {
+        renderer.drawSphere(x + .11, y + .075, z + .03, .085, .085, .085, weapon.color);
+      } else if (heavy) {
+        renderer.drawCube(x - .13, y + .055, z - .4, .025, .07, .16, metal);
+        renderer.drawCube(x + .13, y + .055, z - .4, .025, .07, .16, metal);
+      } else {
+        renderer.drawCube(x, y + .045, z + .035, .065, .095, .075, metal);
+      }
+    }
+
+    drawArmorPickup(item, bob) {
+      const renderer = this.renderer;
+      const { x, z } = item;
+      renderer.drawCube(x, .2 + bob, z, .28, .14, .14, [.11, .2, .26]);
+      renderer.drawCube(x, .2 + bob, z + .145, .21, .095, .025, [.24, .58, .78]);
+      renderer.drawCube(x, .2 + bob, z - .145, .21, .095, .025, [.15, .34, .46]);
+      renderer.drawCube(x - .2, .31 + bob, z, .085, .075, .12, [.28, .65, .82]);
+      renderer.drawCube(x + .2, .31 + bob, z, .085, .075, .12, [.28, .65, .82]);
+      renderer.drawCube(x, .075 + bob, z, .27, .04, .16, [.08, .14, .19]);
+      renderer.drawCube(x - .19, .16 + bob, z + .17, .06, .055, .035, [.77, .87, .84]);
+      renderer.drawCube(x + .19, .16 + bob, z + .17, .06, .055, .035, [.77, .87, .84]);
+      renderer.drawCube(x, .22 + bob, z + .176, .025, .045, .012, [.79, .91, .88]);
+    }
+
+    drawMedkitPickup(item, bob) {
+      const renderer = this.renderer;
+      const { x, z } = item;
+      const white = [.78, .87, .82];
+      const green = [.12, .62, .4];
+      renderer.drawCube(x, .17 + bob, z, .2, .14, .15, white);
+      renderer.drawCube(x, .17 + bob, z + .155, .13, .105, .025, [.32, .44, .4]);
+      renderer.drawCube(x, .17 + bob, z + .183, .035, .075, .014, green);
+      renderer.drawCube(x, .17 + bob, z + .183, .09, .03, .014, green);
+      renderer.drawCube(x, .315 + bob, z, .035, .012, .1, green);
+      renderer.drawCube(x, .315 + bob, z, .1, .012, .035, green);
+      renderer.drawCube(x, .34 + bob, z, .11, .018, .035, [.2, .3, .28]);
     }
 
     drawCar(car) {
