@@ -66,7 +66,7 @@
   const teamBotSpawns = [
     { x: -4, z: 15, team: "blue" }, { x: 4, z: 17, team: "blue" },
     { x: 0, z: 11, team: "blue" },
-    { x: -15, z: -12, team: "red" }, { x: 14, z: -12, team: "red" },
+    { x: -12, z: -14, team: "red" }, { x: 14, z: -12, team: "red" },
     { x: -16, z: 11, team: "red" }, { x: 16, z: 14, team: "red" }
   ];
 
