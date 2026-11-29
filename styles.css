@@ -88,7 +88,7 @@ button { font: inherit; }
   box-shadow: 0 24px 70px #000b, 0 0 0 5px #ffffff08;
 }
 
-canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; cursor: crosshair; }
 
 .crosshair {
   position: absolute;
@@ -310,6 +310,26 @@ canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
 
 .overlay[hidden] { display: none; }
 
+.game-frame.is-lobby { aspect-ratio: 16 / 9; }
+.game-frame.is-lobby canvas#game { position: absolute; inset: 0; width: 100%; height: 100%; }
+.game-frame.is-lobby .overlay {
+  place-items: center start;
+  background: linear-gradient(90deg, #0c151ff2 0%, #0c151fe6 40%, #0c151f48 68%, transparent 100%);
+}
+
+.game-frame.is-lobby .dialog {
+  width: min(48%, 470px);
+  max-height: calc(100% - 16px);
+  margin-right: auto;
+  border-color: #52766fbb;
+  background: linear-gradient(145deg, #1a2b35ed, #111b25ed);
+  text-align: left;
+  backdrop-filter: blur(7px);
+}
+
+.game-frame.is-lobby .dialog p { margin-left: 0; }
+.game-frame.is-lobby .section-heading { color: #e8f4f2; }
+
 .dialog {
   width: min(100%, 680px);
   max-height: 100%;
@@ -501,6 +521,20 @@ canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
   .hud-card strong { font-size: 12px; }
   .game-frame { border-radius: 11px; }
   canvas#game { touch-action: none; }
+  .game-frame.is-lobby { height: min(78dvh, 720px); min-height: 480px; }
+  .game-frame.is-lobby { aspect-ratio: auto; }
+  .game-frame.is-lobby canvas#game { aspect-ratio: auto; }
+  .game-frame.is-lobby .overlay {
+    place-items: end center;
+    padding: 9px;
+    background: linear-gradient(180deg, transparent 0%, #0c151f24 26%, #0c151fbd 52%, #0c151ff5 100%);
+  }
+  .game-frame.is-lobby .dialog {
+    width: 100%;
+    max-height: 50%;
+    padding: 11px 12px;
+    background: #17242fec;
+  }
   .minimap-shell { top: 7px; right: 7px; width: 119px; padding: 5px; }
   .minimap-shell canvas { width: 107px; height: 107px; }
   .compass { top: 38px; min-width: 70px; padding: 5px 7px; font-size: 9px; }
@@ -598,6 +632,14 @@ canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
   .hud-card span { font-size: 6px; }
   .hud-card strong { font-size: 10px; }
   .game-frame canvas#game { height: calc(100dvh - 170px); min-height: 140px; max-height: 260px; }
+  .game-frame.is-lobby { height: auto; min-height: 0; }
+  .game-frame.is-lobby canvas#game { position: relative; inset: auto; height: calc(100dvh - 170px); aspect-ratio: auto; }
+  .game-frame.is-lobby .overlay {
+    place-items: center start;
+    padding: 5px;
+    background: linear-gradient(90deg, #0c151ff2 0%, #0c151fe6 44%, #0c151f28 78%, transparent 100%);
+  }
+  .game-frame.is-lobby .dialog { width: min(53%, 360px); max-height: calc(100% - 10px); padding: 8px; }
   .touch-controls { display: flex; margin-top: 6px; }
   .touch-hint { display: none; }
 }

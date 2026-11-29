@@ -123,16 +123,6 @@
       jumpButton.addEventListener("pointerup", releaseJump);
       jumpButton.addEventListener("pointercancel", releaseJump);
       jumpButton.addEventListener("lostpointercapture", releaseJump);
-      const aimButton = document.getElementById("aim-touch");
-      const releaseAim = () => { this.aimHeld = false; };
-      aimButton.addEventListener("pointerdown", event => {
-        event.preventDefault();
-        this.aimHeld = true;
-        aimButton.setPointerCapture(event.pointerId);
-      });
-      aimButton.addEventListener("pointerup", releaseAim);
-      aimButton.addEventListener("pointercancel", releaseAim);
-      aimButton.addEventListener("lostpointercapture", releaseAim);
       document.getElementById("reload-touch").addEventListener("pointerdown", event => {
         event.preventDefault();
         this.pressed.add("KeyR");

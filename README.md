@@ -19,5 +19,5 @@ Prototipo 3D local de combate contra bots. Abre `index.html` en el navegador par
 - **Isla abierta:** partida de 20 participantes contra bots, sin tienda en el lobby.
 - **Duelo por equipos:** partida 4 vs 4; la tienda del lobby permite comprar el arma inicial.
 - **Esc:** pausa. Desde ahí puedes continuar o salir; salir abre una pregunta de motivo antes de volver al lobby. El comentario no se envía ni se guarda.
-- **Móvil:** usa los botones en pantalla para moverte, saltar, apuntar, disparar, recargar, curarte e interactuar; desliza sobre la partida para girar la cámara. En pantallas táctiles se reduce el antialiasing y la resolución interna para mejorar el rendimiento.
+- **Móvil:** usa los botones en pantalla para moverte, saltar, disparar, recargar, curarte e interactuar; desliza sobre la partida para girar la cámara y apunta manualmente. No hay autoapuntado. El lobby muestra al personaje elegido en una escena 3D.
 - **WASD**, **Espacio**, **Shift**, **E**, **Q**, **R**, **1/2** y clic izquierdo/derecho: movimiento, salto, correr, vehículo, botiquín, recarga, cambio de arma, disparo y apuntado.

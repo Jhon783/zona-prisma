@@ -19,6 +19,67 @@
       if (game.playing) this.drawMinimap(game);
     }
 
+    renderLobby(characterId) {
+      const aspect = this.renderer.canvas.clientWidth / Math.max(1, this.renderer.canvas.clientHeight);
+      const portrait = aspect < .9;
+      const camera = {
+        x: 0,
+        z: portrait ? 6 : 3.8,
+        yaw: 0,
+        pitch: portrait ? -.3 : -.04,
+        eyeY: 2.35
+      };
+      this.renderer.begin(camera, false, Math.PI / 4.5);
+      this.crosshair.classList.remove("aiming");
+      const renderer = this.renderer;
+      renderer.drawCube(0, -.2, -2, 22, .16, 16, [.055, .105, .13]);
+      renderer.drawCube(0, 3.5, -8.3, 22, 3.8, .18, [.09, .16, .19]);
+      renderer.drawCube(0, 3.6, -8.02, 10.2, 1.65, .025, [.2, .34, .37]);
+      for (const x of [-3.4, 0, 3.4]) {
+        renderer.drawCube(x, 3.6, -7.98, .035, 1.7, .035, [.49, .63, .6]);
+      }
+      renderer.drawCube(0, 1.8, -8.16, 17, .025, .025, [.08, .68, .62]);
+      renderer.drawCube(-5.4, 2.4, -5.3, .035, 2.4, 2.4, [.16, .3, .32]);
+      renderer.drawCube(5.4, 2.4, -5.3, .035, 2.4, 2.4, [.16, .3, .32]);
+      renderer.drawCube(0, .04, -1.6, 5.3, .12, 4.3, [.11, .23, .26]);
+      renderer.drawCube(0, .17, -1.6, 4.9, .025, 3.9, [.15, .34, .35]);
+      renderer.drawCube(0, .21, -1.6, 4.5, .018, 3.5, [.09, .19, .22]);
+      renderer.drawCube(0, .245, -1.6, 4.35, .012, 3.35, [.13, .27, .29]);
+      this.drawLobbyCharacter(characterId, portrait ? 0 : 1.3, .3, -.4);
+    }
+
+    drawLobbyCharacter(characterId, x, y, z) {
+      const renderer = this.renderer;
+      const maya = characterId === "maya";
+      const jacket = maya ? [.68, .3, .46] : [.27, .49, .56];
+      const pants = maya ? [.3, .34, .43] : [.27, .34, .39];
+      const skin = maya ? [.78, .56, .44] : [.68, .49, .37];
+      const rotation = Math.PI;
+      renderer.drawCube(x, y + .98, z, .34, .44, .22, jacket, rotation);
+      renderer.drawCube(x, y + .94, z + .225, .22, .28, .035, [.19, .25, .29], rotation);
+      renderer.drawCube(x, y + .62, z, .34, .055, .23, [.12, .17, .2], rotation);
+      renderer.drawCube(x - .13, y + .36, z, .105, .29, .12, pants, rotation);
+      renderer.drawCube(x + .13, y + .36, z, .105, .29, .12, pants, rotation);
+      renderer.drawCube(x - .13, y + .07, z - .04, .13, .09, .2, [.1, .14, .17], rotation);
+      renderer.drawCube(x + .13, y + .07, z - .04, .13, .09, .2, [.1, .14, .17], rotation);
+      renderer.drawCube(x - .39, y + .99, z, .105, .36, .12, jacket, rotation);
+      renderer.drawCube(x + .39, y + .99, z, .105, .36, .12, jacket, rotation);
+      renderer.drawSphere(x - .39, y + .72, z, .09, .1, .09, skin);
+      renderer.drawSphere(x + .39, y + .72, z, .09, .1, .09, skin);
+      renderer.drawSphere(x, y + 1.58, z, .21, .24, .2, skin);
+      if (maya) {
+        renderer.drawSphere(x, y + 1.7, z + .045, .23, .22, .22, [.16, .12, .15]);
+        renderer.drawCube(x, y + 1.48, z + .17, .16, .055, .04, [.16, .12, .15], rotation);
+      } else {
+        renderer.drawCube(x, y + 1.78, z, .25, .08, .24, [.14, .22, .26], rotation);
+      }
+      renderer.drawCube(x, y + 1.63, z + .19, .14, .045, .025, [.18, .83, .77], rotation);
+      renderer.drawCube(x, y + 1.28, z - .03, .15, .14, .16, [.12, .19, .22], rotation);
+      renderer.drawCube(x + .33, y + 1.08, z + .3, .055, .055, .25, [.14, .2, .23], rotation + Math.PI / 2);
+      renderer.drawCube(x + .33, y + .99, z + .27, .045, .1, .08, [.17, .3, .32], rotation + Math.PI / 2);
+      renderer.drawCube(x + .07, y + 1.29, z - .22, .035, .035, .04, [.78, .76, .59], rotation);
+    }
+
     drawArena(game) {
       const { map, vehicles, loot, elapsed, zoneRadius, weapons } = game;
       const renderer = this.renderer;

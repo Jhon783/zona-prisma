@@ -3,9 +3,9 @@
     constructor(canvas) {
       this.canvas = canvas;
       const touchDevice = navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
-      this.pixelRatioLimit = touchDevice ? 1.25 : 2;
+      this.pixelRatioLimit = touchDevice ? 1.5 : 2;
       this.gl = canvas.getContext("webgl", {
-        antialias: !touchDevice,
+        antialias: true,
         alpha: false,
         powerPreference: "low-power"
       });
@@ -40,7 +40,7 @@
       this.viewProjectionLocation = gl.getUniformLocation(this.program, "uViewProjection");
       this.colorLocation = gl.getUniformLocation(this.program, "uColor");
       this.cube = this.createMesh(makeCube());
-      this.sphere = this.createMesh(makeSphere(14, 18));
+      this.sphere = this.createMesh(makeSphere(18, 24));
       this.viewProjection = identity();
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
@@ -80,7 +80,7 @@
       return { buffer, count: vertices.length / 6 };
     }
 
-    begin(player, aiming = false) {
+    begin(player, aiming = false, fieldOfView = Math.PI / 2.5) {
       const gl = this.gl;
       const pixelRatio = Math.min(window.devicePixelRatio || 1, this.pixelRatioLimit);
       const displayWidth = Math.max(1, Math.floor(this.canvas.clientWidth * pixelRatio));
@@ -102,7 +102,7 @@
         -Math.cos(player.yaw) * pitchCos
       ];
       const target = [eye[0] + forward[0], eye[1] + forward[1], eye[2] + forward[2]];
-      const projection = perspective(aiming ? Math.PI / 3.6 : Math.PI / 2.5, displayWidth / displayHeight, .1, 100);
+      const projection = perspective(aiming ? Math.PI / 3.6 : fieldOfView, displayWidth / displayHeight, .1, 100);
       const view = lookAt(eye, target, [0, 1, 0]);
       this.viewProjection = multiply(projection, view);
       gl.uniformMatrix4fv(this.viewProjectionLocation, false, this.viewProjection);

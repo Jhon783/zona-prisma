@@ -1,5 +1,6 @@
 (() => {
   const canvas = document.getElementById("game");
+  const gameFrame = canvas.closest(".game-frame");
   const overlay = document.getElementById("overlay");
   const title = document.getElementById("dialog-title");
   const copy = document.getElementById("dialog-copy");
@@ -524,17 +525,6 @@
     };
   }
 
-  function autoAim() {
-    const candidates = bots.filter(bot => bot.alive && (!map.teamMode || bot.team === "red"))
-      .map(bot => ({ bot, distance: Math.hypot(bot.x - player.x, bot.z - player.z) }))
-      .filter(item => item.distance < 30)
-      .sort((a, b) => a.distance - b.distance);
-    if (!candidates.length) return;
-    const target = candidates[0].bot;
-    player.yaw = Math.atan2(target.x - player.x, player.z - target.z);
-    player.pitch = Math.atan2(1.05 - player.eyeY, Math.hypot(target.x - player.x, target.z - player.z));
-  }
-
   function shoot() {
     if (player.fireCooldown > 0 || player.reloadTimer > 0) return;
     if (player.ammo <= 0) {
@@ -542,7 +532,6 @@
       updateHud();
       return;
     }
-    if (input.touchMode) autoAim();
     player.ammo--;
     player.fireCooldown = player.weapon.fireInterval;
     player.shotFlash = .075;
@@ -777,6 +766,12 @@
   }
 
   function render() {
+    const inLobby = state === "shop";
+    gameFrame.classList.toggle("is-lobby", inLobby);
+    if (inLobby) {
+      scene.renderLobby(characterId);
+      return;
+    }
     scene.render({
       player, map, bots, loot, vehicles, zoneRadius, elapsed, tracers,
       characterId, weapons,
