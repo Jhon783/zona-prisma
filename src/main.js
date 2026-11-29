@@ -6,6 +6,7 @@
   const copy = document.getElementById("dialog-copy");
   const icon = document.getElementById("dialog-icon");
   const startButton = document.getElementById("start-button");
+  const returnLobbyButton = document.getElementById("return-lobby-button");
   const pauseActions = document.getElementById("pause-actions");
   const exitMatchButton = document.getElementById("exit-match-button");
   const exitFeedbackForm = document.getElementById("exit-feedback-form");
@@ -50,6 +51,7 @@
   const level = window.GameLevel;
   const weapons = window.GameWeapons;
   const input = new window.GameInput(canvas);
+  const audio = new window.GameAudio();
   const weaponCards = [...document.querySelectorAll(".weapon-card")];
   const characterCards = [...document.querySelectorAll(".character-card")];
   const modeCards = [...document.querySelectorAll(".mode-card")];
@@ -70,7 +72,7 @@
     return;
   }
 
-  let state = "shop";
+  let state = "lobby";
   let cash = 800;
   let gameMode = "island";
   let characterId = "nico";
@@ -88,6 +90,7 @@
   let kills = 0;
   let elapsed = 0;
   let zoneRadius = map.startZoneRadius;
+  let zoneSoundPlayed = false;
   let tracers = [];
   let hitMarkerTime = 0;
   let alertClock = 0;
@@ -117,6 +120,7 @@
     kills = 0;
     elapsed = 0;
     zoneRadius = map.startZoneRadius;
+    zoneSoundPlayed = false;
     tracers = [];
     hitMarkerTime = 0;
     alertClock = 0;
@@ -161,7 +165,7 @@
     killsLabel.textContent = String(kills);
     medkitsLabel.textContent = String(player.medkits);
     healButton.disabled = player.medkits <= 0 || player.health >= 100;
-    cashCard.hidden = !map.teamMode;
+    cashCard.hidden = !map.teamMode || state === "lobby";
     cashLabel.textContent = `$${cash}`;
     shopCashLabel.textContent = `$${cash}`;
     updateWeaponHud();
@@ -209,11 +213,11 @@
     }
   }
 
-  function showShop() {
-    state = "shop";
+  function showLobby() {
+    state = "lobby";
     reset();
     title.textContent = "Prepara tu partida";
-    copy.textContent = "Elige tu apariencia, un modo y el equipamiento para desplegarte en la isla.";
+    copy.textContent = "Elige tu apariencia y modo. Entra a la armería del 4 vs 4 antes de desplegarte.";
     icon.textContent = "◇";
     startButton.textContent = "Entrar a la partida";
     startButton.hidden = false;
@@ -222,12 +226,44 @@
     exitFeedbackForm.hidden = true;
     characterSection.hidden = false;
     modeSection.hidden = false;
-    shopPanel.hidden = gameMode !== "teams";
-    cashCard.hidden = gameMode !== "teams";
+    shopPanel.hidden = true;
+    cashCard.hidden = true;
+    returnLobbyButton.hidden = true;
+    startButton.textContent = gameMode === "teams" ? "Entrar a la armería" : "Entrar a la partida";
     overlay.hidden = false;
     modeBadge.hidden = true;
     setCombatWidgets(false);
     updateShop();
+  }
+
+  function showArmory() {
+    state = "armory";
+    reset();
+    title.textContent = "Armería de escuadrón";
+    copy.textContent = "Elige tu arma inicial para el duelo 4 vs 4.";
+    icon.textContent = "◇";
+    startButton.textContent = "Desplegar";
+    startButton.hidden = false;
+    returnLobbyButton.hidden = false;
+    dialogHint.hidden = true;
+    pauseActions.hidden = true;
+    exitFeedbackForm.hidden = true;
+    characterSection.hidden = true;
+    modeSection.hidden = true;
+    shopPanel.hidden = false;
+    cashCard.hidden = false;
+    overlay.hidden = false;
+    modeBadge.hidden = true;
+    shopFeedback.textContent = "Elige y equipa un arma antes de desplegarte.";
+    setCombatWidgets(false);
+    updateShop();
+    audio.select();
+  }
+
+  function enterSelectedMode() {
+    audio.unlock();
+    if (gameMode === "teams") showArmory();
+    else start();
   }
 
   function setOverlay(nextState, heading, message, buttonText, symbol) {
@@ -243,18 +279,21 @@
     characterSection.hidden = true;
     modeSection.hidden = true;
     shopPanel.hidden = true;
+    returnLobbyButton.hidden = true;
     overlay.hidden = false;
     modeBadge.hidden = false;
     setCombatWidgets(false);
   }
 
   function start() {
+    audio.unlock();
     reset();
     input.clearPendingActions();
     state = "playing";
     overlay.hidden = true;
     pauseActions.hidden = true;
     exitFeedbackForm.hidden = true;
+    returnLobbyButton.hidden = true;
     modeBadge.textContent = `${characters[characterId]} · ${map.name}`;
     modeBadge.hidden = false;
     setCombatWidgets(true);
@@ -262,6 +301,7 @@
   }
 
   function resume() {
+    audio.unlock();
     input.clearPendingActions();
     state = "playing";
     overlay.hidden = true;
@@ -310,7 +350,7 @@
   function returnToLobby() {
     input.clearPendingActions();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
-    showShop();
+    showLobby();
   }
 
   function showAlert(message) {
@@ -329,13 +369,20 @@
       }
       cash -= weapon.cost;
       purchasedWeapons.add(weaponId);
-      shopFeedback.textContent = `${weapon.name} comprado y equipado.`;
+      shopFeedback.textContent = `Arma comprada y equipada: ${weapon.name}.`;
+      audio.purchase();
     } else {
       shopFeedback.textContent = `${weapon.name} equipado.`;
+      audio.select();
     }
     selectedWeaponId = weaponId;
     updateShop();
     cashLabel.textContent = `$${cash}`;
+  }
+
+  function reloadWeapon() {
+    if (player.reload()) audio.reload();
+    updateHud();
   }
 
   function saveActiveWeapon() {
@@ -353,6 +400,7 @@
     const slot = weaponSlots[index];
     selectedWeaponId = slot.id;
     player.equip(weapons[slot.id], slot.ammo, slot.reserve);
+    audio.select();
     updateHud();
   }
 
@@ -386,6 +434,7 @@
     if (player.medkits <= 0 || player.health >= 100) return;
     player.medkits--;
     player.health = Math.min(100, player.health + 45);
+    audio.heal();
     showAlert("Botiquín aplicado · +45 salud");
     alertClock = 1.5;
     updateHud();
@@ -528,13 +577,13 @@
   function shoot() {
     if (player.fireCooldown > 0 || player.reloadTimer > 0) return;
     if (player.ammo <= 0) {
-      player.reload();
-      updateHud();
+      reloadWeapon();
       return;
     }
     player.ammo--;
     player.fireCooldown = player.weapon.fireInterval;
     player.shotFlash = .075;
+    audio.shot(player.weapon.id);
 
     const direction = directionFromAim();
     const origin = { x: player.x, y: player.eyeY, z: player.z };
@@ -559,13 +608,15 @@
       hit.health -= player.weapon.damage;
       hitMarkerTime = .16;
       crosshair.classList.add("hit");
+      audio.hit();
       if (hit.health <= 0) {
         hit.alive = false;
         kills++;
-        const reward = map.teamMode ? 300 : 0;
+        const reward = map.teamMode ? 100 : 0;
         cash += reward;
+        audio.kill();
         addKillFeed(`Tú  ›  ${hit.name}`);
-        showAlert(reward ? "Rival eliminado · +$300" : "Rival eliminado");
+        showAlert(reward ? `Rival eliminado · +$${reward}` : "Rival eliminado");
         alertClock = 1.2;
         if (reward) updateShop();
       }
@@ -642,6 +693,7 @@
       };
       if (!lineBlocked(origin, direction, shotDistance)) {
         bot.shotFlash = .14;
+        audio.enemyShot();
         tracers.push({
           x: origin.x, y: origin.y, z: origin.z,
           direction, distance: shotDistance,
@@ -653,6 +705,7 @@
             const absorbed = Math.min(player.armor, damage * .65);
             player.armor -= absorbed;
             player.health = Math.max(0, player.health - (damage - absorbed));
+            audio.damage();
           } else {
             target.target.health -= 4 + Math.random() * 2;
             if (target.target.health <= 0) {
@@ -693,6 +746,7 @@
         showAlert(`Arma recogida: ${weapon.name}`);
       }
       item.active = false;
+      audio.pickup();
       alertClock = 1.6;
       updateHud();
     }
@@ -700,6 +754,10 @@
 
   function update(dt) {
     elapsed += dt;
+    if (!zoneSoundPlayed && elapsed >= map.zoneShrinkDelay) {
+      zoneSoundPlayed = true;
+      audio.zone();
+    }
     zoneRadius = Math.max(
       map.minZoneRadius,
       map.startZoneRadius - (map.startZoneRadius - map.minZoneRadius) * Math.min(
@@ -720,7 +778,7 @@
     if (input.wasPressed("Digit1")) switchWeaponSlot(0);
     if (input.wasPressed("Digit2")) switchWeaponSlot(1);
     if (input.wasPressed("KeyQ")) useMedkit();
-    if (input.wasPressed("KeyR")) player.reload();
+    if (input.wasPressed("KeyR")) reloadWeapon();
     if (input.takeFire()) shoot();
     pickUpLoot();
     updateInteractionPrompt();
@@ -766,7 +824,7 @@
   }
 
   function render() {
-    const inLobby = state === "shop";
+    const inLobby = state === "lobby";
     gameFrame.classList.toggle("is-lobby", inLobby);
     if (inLobby) {
       scene.renderLobby(characterId);
@@ -790,8 +848,9 @@
   }
 
   window.addEventListener("keydown", event => {
-    if (event.code === "Enter" && state === "shop") start();
-    else if (event.code === "Enter" && (state === "won" || state === "lost")) showShop();
+    if (event.code === "Enter" && state === "lobby") enterSelectedMode();
+    else if (event.code === "Enter" && state === "armory") start();
+    else if (event.code === "Enter" && (state === "won" || state === "lost")) showLobby();
     if (event.code === "Escape" && state === "playing") {
       setOverlay("paused", "Partida en pausa", "La arena espera. Vuelve cuando estés listo.", "Continuar", "Ⅱ");
       if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -802,16 +861,20 @@
     }
   });
 
+  document.addEventListener("pointerdown", () => audio.unlock(), { passive: true });
+
   document.addEventListener("pointerlockchange", () => {
     crosshair.classList.toggle("locked", document.pointerLockElement === canvas);
   });
 
   startButton.addEventListener("click", () => {
     if (state === "paused") resume();
-    else if (state === "shop") start();
-    else showShop();
+    else if (state === "lobby") enterSelectedMode();
+    else if (state === "armory") start();
+    else showLobby();
   });
 
+  returnLobbyButton.addEventListener("click", showLobby);
   exitMatchButton.addEventListener("click", openExitFeedback);
   cancelExitButton.addEventListener("click", cancelExitFeedback);
   exitReason.addEventListener("change", updateExitFeedbackValidity);
@@ -843,6 +906,7 @@
         option.classList.toggle("selected", selected);
         option.setAttribute("aria-pressed", String(selected));
       });
+      audio.select();
     });
   });
 
@@ -857,12 +921,14 @@
       populationLabel.textContent = gameMode === "teams" ? "Equipos" : "Jugadores";
       remainingLabel.textContent = gameMode === "teams" ? "4-4" : "20";
       if (gameMode !== "teams") selectedWeaponId = "sidearm";
-      shopPanel.hidden = gameMode !== "teams";
-      cashCard.hidden = gameMode !== "teams";
+      shopPanel.hidden = true;
+      cashCard.hidden = true;
+      startButton.textContent = gameMode === "teams" ? "Entrar a la armería" : "Entrar a la partida";
+      audio.select();
       updateShop();
     });
   });
 
-  showShop();
+  showLobby();
   requestAnimationFrame(frame);
 })();

@@ -449,6 +449,21 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; cursor
 #start-button[hidden], .dialog-hint[hidden] { display: none; }
 #start-button:focus-visible, .touch-controls button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 
+.menu-secondary {
+  margin: 8px 0 0 8px;
+  padding: 10px 14px;
+  border: 1px solid #53656e;
+  border-radius: 9px;
+  background: #1b2b35;
+  color: #dce8e8;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.menu-secondary:hover { border-color: #78ebc6; color: #a2f5dc; }
+.menu-secondary[hidden] { display: none; }
+.menu-secondary:focus-visible { outline: 2px solid #78ebc6; outline-offset: 2px; }
+
 .pause-actions { display: flex; justify-content: center; margin-top: 8px; }
 
 #exit-match-button, #cancel-exit-button, #confirm-exit-button {

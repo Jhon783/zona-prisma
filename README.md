@@ -12,12 +12,14 @@ Prototipo 3D local de combate contra bots. Abre `index.html` en el navegador par
 - `src/level.js`: mapas, obstáculos, botín y posiciones iniciales de bots.
 - `src/player.js`: movimiento, salud, blindaje y equipamiento del jugador.
 - `src/input.js`: teclado, ratón, cámara táctil por deslizamiento y controles en pantalla.
+- `src/audio.js`: efectos de disparos, impactos, compras, recargas y eventos de partida con Web Audio.
 - `src/weapons.js`: atributos de las armas.
 
 ## Modos y controles
 
 - **Isla abierta:** partida de 20 participantes contra bots, sin tienda en el lobby.
-- **Duelo por equipos:** partida 4 vs 4; la tienda del lobby permite comprar el arma inicial.
+- **Duelo por equipos:** tras elegir el modo en el lobby, entra a la armería para comprar el arma inicial; cada baja da $100.
 - **Esc:** pausa. Desde ahí puedes continuar o salir; salir abre una pregunta de motivo antes de volver al lobby. El comentario no se envía ni se guarda.
 - **Móvil:** usa los botones en pantalla para moverte, saltar, disparar, recargar, curarte e interactuar; desliza sobre la partida para girar la cámara y apunta manualmente. No hay autoapuntado. El lobby muestra al personaje elegido en una escena 3D.
+- **Sonido:** efectos sintetizados para disparos, impactos, bajas, recargas, curación, botín, compras y cierre de zona; el navegador los activa con la primera interacción.
 - **WASD**, **Espacio**, **Shift**, **E**, **Q**, **R**, **1/2** y clic izquierdo/derecho: movimiento, salto, correr, vehículo, botiquín, recarga, cambio de arma, disparo y apuntado.
