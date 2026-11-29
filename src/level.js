@@ -49,9 +49,6 @@
     { x: 11, z: -22, type: "medkit", amount: 1 }
   ];
   const teamLoot = [
-    { x: 0, z: -2, weaponId: "carbine" },
-    { x: -16, z: 16, weaponId: "rapid" },
-    { x: 16, z: -15, weaponId: "lance" },
     { x: -16, z: 0, type: "medkit", amount: 1 }
   ];
   const openBotSpawns = [

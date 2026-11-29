@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101820">
   <title>Zona Prisma: combate en la isla</title>
-  <link rel="stylesheet" href="styles.css?v=match-4-rounds-v5">
+  <link rel="stylesheet" href="styles.css?v=match-4-rounds-v7">
 </head>
 <body>
   <main class="game-shell">
@@ -134,14 +134,48 @@
                 </button>
               </div>
             </section>
+            <section class="medkit-shop" aria-labelledby="medkit-shop-heading">
+              <div class="section-heading">
+                <span id="medkit-shop-heading">Botiquines · máximo 3</span>
+                <small>Elige tamaño según la curación</small>
+              </div>
+              <div class="weapon-grid">
+                <button class="weapon-card medkit-card" type="button" data-medkit="small">
+                  <strong>Pequeño</strong><small>Cura 30 · $100</small><span id="small-medkit-count">0</span>
+                </button>
+                <button class="weapon-card medkit-card" type="button" data-medkit="large">
+                  <strong>Grande</strong><small>Cura 90 · $250</small><span id="large-medkit-count">0</span>
+                </button>
+              </div>
+            </section>
             <small class="shop-feedback" id="shop-feedback">Acércate a las cajas brillantes para recoger armas.</small>
           </div>
           <section class="match-results" id="match-results" aria-live="polite" hidden>
             <p class="match-score" id="match-score" hidden></p>
+            <section class="match-scoreboard" id="match-scoreboard" aria-label="Estadísticas de la partida por equipo" hidden>
+              <section class="team-scoreboard" aria-labelledby="blue-scoreboard-heading">
+                <h2 id="blue-scoreboard-heading">Equipo azul · Aliados</h2>
+                <div class="scoreboard-table-wrap">
+                  <table class="scoreboard-table">
+                    <thead><tr><th scope="col">Jugador</th><th scope="col">Bajas</th><th scope="col">Asist.</th><th scope="col">Muertes</th><th scope="col">Armas</th></tr></thead>
+                    <tbody id="blue-scoreboard-rows"></tbody>
+                  </table>
+                </div>
+              </section>
+              <section class="team-scoreboard" aria-labelledby="red-scoreboard-heading">
+                <h2 id="red-scoreboard-heading">Equipo rojo · Enemigos</h2>
+                <div class="scoreboard-table-wrap">
+                  <table class="scoreboard-table">
+                    <thead><tr><th scope="col">Jugador</th><th scope="col">Bajas</th><th scope="col">Asist.</th><th scope="col">Muertes</th><th scope="col">Armas</th></tr></thead>
+                    <tbody id="red-scoreboard-rows"></tbody>
+                  </table>
+                </div>
+              </section>
+            </section>
             <div class="match-stats">
-              <div><span>Bajas</span><strong id="result-kills">0</strong></div>
-              <div><span>Asistencias</span><strong id="result-assists">0</strong></div>
-              <div><span>Créditos ganados</span><strong id="result-money">$0</strong></div>
+              <div><span>Tus bajas</span><strong id="result-kills">0</strong></div>
+              <div><span>Tus asistencias</span><strong id="result-assists">0</strong></div>
+              <div><span>Tus créditos</span><strong id="result-money">$0</strong></div>
             </div>
           </section>
           <button id="start-button" type="button">Entrar a la partida</button>
@@ -204,13 +238,13 @@
     </nav>
   </main>
 
-  <script src="src/level.js?v=match-4-rounds-v6"></script>
+  <script src="src/level.js?v=match-4-rounds-v7"></script>
   <script src="src/input.js"></script>
   <script src="src/audio.js?v=match-4-rounds-v4"></script>
   <script src="src/weapons.js?v=match-4-rounds-v5"></script>
-  <script src="src/player.js"></script>
+  <script src="src/player.js?v=match-4-rounds-v6"></script>
   <script src="src/renderer.js"></script>
   <script src="src/scene.js?v=match-4-rounds-v4"></script>
-  <script src="src/main.js?v=match-4-rounds-v5"></script>
+  <script src="src/main.js?v=match-4-rounds-v7"></script>
 </body>
 </html>

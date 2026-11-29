@@ -27,11 +27,17 @@
   const shopCashLabel = document.getElementById("shop-cash");
   const shopPanel = document.getElementById("shop-panel");
   const shopFeedback = document.getElementById("shop-feedback");
+  const medkitCards = [...document.querySelectorAll(".medkit-card[data-medkit]")];
+  const smallMedkitCount = document.getElementById("small-medkit-count");
+  const largeMedkitCount = document.getElementById("large-medkit-count");
   const armoryCountdownLabel = document.getElementById("armory-countdown");
   const armoryCountdownValue = document.getElementById("armory-countdown-value");
   const armorCards = [...document.querySelectorAll(".armor-card[data-armor]")];
   const matchResults = document.getElementById("match-results");
   const matchScore = document.getElementById("match-score");
+  const matchScoreboard = document.getElementById("match-scoreboard");
+  const blueScoreboardRows = document.getElementById("blue-scoreboard-rows");
+  const redScoreboardRows = document.getElementById("red-scoreboard-rows");
   const resultKills = document.getElementById("result-kills");
   const resultAssists = document.getElementById("result-assists");
   const resultMoney = document.getElementById("result-money");
@@ -46,6 +52,7 @@
   const killFeed = document.getElementById("kill-feed");
   const combatDock = document.getElementById("combat-dock");
   const healButton = document.getElementById("heal-button");
+  const healTouchButton = document.getElementById("heal-touch");
   const medkitsLabel = document.getElementById("medkits");
   const interactionPrompt = document.getElementById("interaction-prompt");
   const interactionText = document.getElementById("interaction-text");
@@ -68,6 +75,8 @@
     maya: "Maya"
   };
   const armorPrices = { 0: 0, 25: 100, 50: 200, 100: 350 };
+  const medkitPrices = { small: 100, large: 250 };
+  const playerStatsId = "player";
 
   let scene;
   try {
@@ -87,7 +96,9 @@
   let roundNumber = 0;
   let teamScore = { blue: 0, red: 0 };
   let armorLoadout = 0;
+  let medkitLoadout = { small: 0, large: 0 };
   let botAccounts = new Map();
+  let matchStats = new Map();
   let characterId = "nico";
   let map = level.maps[gameMode];
   let selectedWeaponId = "sidearm";
@@ -151,6 +162,11 @@
     player = new window.GamePlayer(spawn.x, spawn.z, weapons[selectedWeaponId]);
     player.characterId = characterId;
     player.armor = gameMode === "teams" ? armorLoadout : 0;
+    if (gameMode === "teams") {
+      player.smallMedkits = medkitLoadout.small;
+      player.largeMedkits = medkitLoadout.large;
+      player.medkits = player.smallMedkits + player.largeMedkits;
+    }
     bots = level.makeBots(gameMode);
     restoreBotLoadouts();
     loot = map.loot.map(item => ({ ...item, active: true }));
@@ -236,6 +252,104 @@
     }
   }
 
+  function initializeMatchStats() {
+    matchStats = new Map();
+    if (gameMode !== "teams") return;
+    const roster = [
+      { id: playerStatsId, name: characters[characterId], team: "blue" },
+      ...level.makeBots(gameMode).map(bot => ({ id: bot.name, name: bot.name, team: bot.team }))
+    ];
+    for (const participant of roster) {
+      matchStats.set(participant.id, {
+        ...participant,
+        kills: 0,
+        assists: 0,
+        deaths: 0,
+        weaponsUsed: new Set()
+      });
+    }
+  }
+
+  function getMatchStats(id) {
+    let stats = matchStats.get(id);
+    if (stats) return stats;
+    const bot = bots.find(candidate => candidate.name === id);
+    stats = {
+      id,
+      name: id === playerStatsId ? characters[characterId] : id,
+      team: id === playerStatsId ? "blue" : bot ? bot.team : "red",
+      kills: 0,
+      assists: 0,
+      deaths: 0,
+      weaponsUsed: new Set()
+    };
+    matchStats.set(id, stats);
+    return stats;
+  }
+
+  function recordDamageContribution(victim, attackerId, damage) {
+    if (!map.teamMode || damage <= 0) return;
+    if (!victim.damageContributions) victim.damageContributions = new Map();
+    const total = victim.damageContributions.get(attackerId) || 0;
+    victim.damageContributions.set(attackerId, total + damage);
+  }
+
+  function recordWeaponUsed(participantId, weaponId) {
+    if (!map.teamMode || !weapons[weaponId]) return;
+    getMatchStats(participantId).weaponsUsed.add(weapons[weaponId].name);
+  }
+
+  function recordBotElimination(victim, killerId) {
+    if (!map.teamMode) return;
+    getMatchStats(victim.name).deaths++;
+    if (killerId) getMatchStats(killerId).kills++;
+    if (killerId === playerStatsId) matchKills++;
+    const contributions = victim.damageContributions || new Map();
+    for (const [attackerId, damage] of contributions) {
+      if (damage <= 0 || attackerId === killerId) continue;
+      getMatchStats(attackerId).assists++;
+      if (attackerId === playerStatsId) matchAssists++;
+    }
+  }
+
+  function recordPlayerElimination() {
+    if (!map.teamMode) return;
+    const killerId = player.lastDamagedBy || null;
+    getMatchStats(playerStatsId).deaths++;
+    if (killerId) getMatchStats(killerId).kills++;
+    const contributions = player.damageContributions || new Map();
+    for (const [attackerId, damage] of contributions) {
+      if (damage > 0 && attackerId !== killerId) getMatchStats(attackerId).assists++;
+    }
+  }
+
+  function renderScoreboardRows(team, container) {
+    container.replaceChildren();
+    const participants = [...matchStats.values()].filter(stats => stats.team === team);
+    for (const stats of participants) {
+      const row = document.createElement("tr");
+      const values = [
+        stats.id === playerStatsId ? `${stats.name} (tú)` : stats.name,
+        String(stats.kills),
+        String(stats.assists),
+        String(stats.deaths),
+        [...stats.weaponsUsed].join(", ") || "—"
+      ];
+      values.forEach((value, index) => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        if (index === values.length - 1) cell.className = "scoreboard-weapons";
+        row.append(cell);
+      });
+      container.append(row);
+    }
+  }
+
+  function renderMatchScoreboard() {
+    renderScoreboardRows("blue", blueScoreboardRows);
+    renderScoreboardRows("red", redScoreboardRows);
+  }
+
   function refreshMapObstacles() {
     map.obstacles = [
       ...map.teamObstacles,
@@ -272,8 +386,13 @@
       : `${player.ammo} / ${player.reserve}`;
     zoneLabel.textContent = `${Math.ceil(Math.max(0, map.zoneDuration - elapsed))}s`;
     killsLabel.textContent = String(kills);
-    medkitsLabel.textContent = String(player.medkits);
-    healButton.disabled = player.medkits <= 0 || player.health >= 100;
+    medkitsLabel.textContent = `${player.medkits}/3`;
+    healButton.disabled = player.medkits <= 0 || player.health <= 0 || player.health >= 100;
+    healTouchButton.disabled = healButton.disabled;
+    healButton.title = `Pequeños: ${player.smallMedkits} · Grandes: ${player.largeMedkits}`;
+    healButton.setAttribute("aria-label", `Usar botiquín. ${player.smallMedkits} pequeños y ${player.largeMedkits} grandes.`);
+    healTouchButton.title = healButton.title;
+    healTouchButton.setAttribute("aria-label", healButton.getAttribute("aria-label"));
     cashCard.hidden = !map.teamMode || state === "lobby";
     cashLabel.textContent = `$${cash}`;
     shopCashLabel.textContent = `$${cash}`;
@@ -330,14 +449,28 @@
         ? "EQUIPADO"
         : tier < armorLoadout ? "SUPERADO" : `$${price}`;
     }
+    for (const card of medkitCards) {
+      const kind = card.dataset.medkit;
+      const count = kind === "small" ? player.smallMedkits : player.largeMedkits;
+      card.disabled = gameMode !== "teams" || state !== "armory"
+        || player.medkits >= 3 || cash < medkitPrices[kind];
+      card.setAttribute(
+        "aria-label",
+        `Botiquín ${kind === "small" ? "pequeño" : "grande"}, cura ${kind === "small" ? 30 : 90}, cuesta $${medkitPrices[kind]}. En mochila: ${count}.`
+      );
+    }
+    smallMedkitCount.textContent = `x${player.smallMedkits}`;
+    largeMedkitCount.textContent = `x${player.largeMedkits}`;
   }
 
   function showLobby() {
     stopArmoryCountdown();
     state = "lobby";
+    medkitLoadout = { small: 0, large: 0 };
     reset();
     matchResults.hidden = true;
     matchScore.hidden = true;
+    matchScoreboard.hidden = true;
     title.textContent = "Prepara tu partida";
     copy.textContent = "Elige tu apariencia y modo. Entra a la armería del 4 vs 4 antes de desplegarte.";
     icon.textContent = "◇";
@@ -368,6 +501,7 @@
     purchaseBotGearForRound();
     matchResults.hidden = true;
     matchScore.hidden = true;
+    matchScoreboard.hidden = true;
     title.textContent = roundNumber > 1 ? `Armería · ronda ${roundNumber}` : "Armería de escuadrón";
     copy.textContent = message || (roundNumber > 1
       ? `Marcador ${teamScore.blue}-${teamScore.red}. Compra tu equipo para la siguiente ronda.`
@@ -402,8 +536,10 @@
     icon.textContent = won ? "✦" : "◇";
     matchResults.hidden = false;
     matchScore.hidden = !map.teamMode;
+    matchScoreboard.hidden = !map.teamMode;
     if (map.teamMode) {
       matchScore.textContent = `Rondas ganadas · Tu equipo ${teamScore.blue} - Rival ${teamScore.red}`;
+      renderMatchScoreboard();
     }
     resultKills.textContent = String(matchKills);
     resultAssists.textContent = String(matchAssists);
@@ -448,13 +584,14 @@
       : `Ronda ${completedRound} ${blueAlive > 0 ? "ganada" : "perdida"}.`;
     roundNumber++;
     armorLoadout = 0;
+    medkitLoadout = { small: 0, large: 0 };
     showArmory(`${result} Marcador ${teamScore.blue}-${teamScore.red}. Prepara la siguiente ronda.`);
     return true;
   }
 
   function eliminateBot(victim, killer) {
+    recordBotElimination(victim, killer ? killer.name : null);
     victim.alive = false;
-    if (victim.playerDamage > 0) matchAssists++;
     if (killer) {
       addKillFeed(`${killer.name}  ›  ${victim.name}`);
       if (map.teamMode) {
@@ -472,7 +609,9 @@
     teamScore = { blue: 0, red: 0 };
     roundNumber = gameMode === "teams" ? 1 : 0;
     armorLoadout = 0;
+    medkitLoadout = { small: 0, large: 0 };
     botAccounts = new Map();
+    initializeMatchStats();
     if (gameMode === "teams") showArmory();
     else start();
   }
@@ -614,6 +753,33 @@
     updateHud();
   }
 
+  function buyMedkit(kind) {
+    if (gameMode !== "teams" || state !== "armory"
+      || !Object.prototype.hasOwnProperty.call(medkitPrices, kind)) return;
+    if (player.medkits >= 3) {
+      shopFeedback.textContent = "Ya llevas el máximo de tres botiquines.";
+      return;
+    }
+    const price = medkitPrices[kind];
+    if (cash < price) {
+      shopFeedback.textContent = `Te faltan $${price - cash} para comprar el botiquín ${kind === "small" ? "pequeño" : "grande"}.`;
+      return;
+    }
+    cash -= price;
+    if (kind === "small") {
+      player.smallMedkits++;
+      medkitLoadout.small++;
+    } else {
+      player.largeMedkits++;
+      medkitLoadout.large++;
+    }
+    player.medkits = player.smallMedkits + player.largeMedkits;
+    shopFeedback.textContent = `Botiquín ${kind === "small" ? "pequeño" : "grande"} comprado.`;
+    audio.purchase();
+    updateShop();
+    updateHud();
+  }
+
   function reloadWeapon() {
     if (player.reload()) audio.reload();
     updateHud();
@@ -665,11 +831,22 @@
   }
 
   function useMedkit() {
-    if (player.medkits <= 0 || player.health >= 100) return;
+    if (player.medkits <= 0 || player.health <= 0 || player.health >= 100) return;
+    const missingHealth = 100 - player.health;
+    let kind;
+    if (player.smallMedkits > 0 && missingHealth <= 30) kind = "small";
+    else if (player.largeMedkits > 0) kind = "large";
+    else if (player.smallMedkits > 0) kind = "small";
+    else return;
+
+    const amount = kind === "small" ? 30 : 90;
+    if (kind === "small") player.smallMedkits--;
+    else player.largeMedkits--;
     player.medkits--;
-    player.health = Math.min(100, player.health + 45);
+    const restored = Math.min(missingHealth, amount);
+    player.health = Math.min(100, player.health + amount);
     audio.heal();
-    showAlert("Botiquín aplicado · +45 salud");
+    showAlert(`Botiquín ${kind === "small" ? "pequeño" : "grande"} aplicado · +${restored} salud`);
     alertClock = 1.5;
     updateHud();
   }
@@ -818,6 +995,7 @@
     player.fireCooldown = player.weapon.fireInterval;
     player.shotFlash = .075;
     audio.shot(player.weapon.id);
+    recordWeaponUsed(playerStatsId, player.weapon.id);
 
     const direction = directionFromAim();
     const origin = { x: player.x, y: player.eyeY, z: player.z };
@@ -849,7 +1027,7 @@
       const absorbed = Math.min(hit.armor || 0, damage * .65);
       hit.armor = Math.max(0, (hit.armor || 0) - absorbed);
       hit.health = Math.max(0, hit.health - (damage - absorbed));
-      hit.playerDamage = (hit.playerDamage || 0) + damage;
+      recordDamageContribution(hit, playerStatsId, damage);
       hitMarkerTime = .16;
       crosshair.classList.add("hit");
       crosshair.classList.toggle("headshot", hitIsHeadshot);
@@ -859,9 +1037,10 @@
         alertClock = 1.2;
       }
       if (hit.health <= 0) {
+        recordBotElimination(hit, playerStatsId);
         hit.alive = false;
         kills++;
-        matchKills++;
+        if (!map.teamMode) matchKills++;
         const reward = map.teamMode ? 100 : 0;
         cash += reward;
         matchMoneyEarned += reward;
@@ -947,6 +1126,7 @@
       if (!lineBlocked(origin, direction, shotDistance)) {
         bot.shotFlash = .14;
         audio.enemyShot();
+        recordWeaponUsed(bot.name, botWeapon.id);
         tracers.push({
           x: origin.x, y: origin.y, z: origin.z,
           direction, distance: shotDistance,
@@ -958,6 +1138,8 @@
             const absorbed = Math.min(player.armor, damage * .65);
             player.armor -= absorbed;
             player.health = Math.max(0, player.health - (damage - absorbed));
+            recordDamageContribution(player, bot.name, damage);
+            player.lastDamagedBy = bot.name;
             audio.damage();
             if (player.health <= 0 && map.teamMode) {
               bot.roundKills = (bot.roundKills || 0) + 1;
@@ -967,6 +1149,7 @@
             const absorbed = Math.min(target.target.armor || 0, damage * .65);
             target.target.armor = Math.max(0, (target.target.armor || 0) - absorbed);
             target.target.health -= damage - absorbed;
+            recordDamageContribution(target.target, bot.name, damage);
             if (target.target.health <= 0) {
               eliminateBot(target.target, bot);
             }
@@ -993,8 +1176,10 @@
         showAlert(`Blindaje recogido · ${Math.ceil(player.armor)}%`);
       } else if (type === "medkit") {
         if (player.medkits >= 3) continue;
-        player.medkits = Math.min(3, player.medkits + item.amount);
-        showAlert("Botiquín recogido · pulsa Q para usarlo");
+        const amount = Math.min(item.amount || 1, 3 - player.medkits);
+        player.smallMedkits += amount;
+        player.medkits += amount;
+        showAlert("Botiquín pequeño recogido · pulsa Q para usarlo");
       } else {
         const weapon = weapons[item.weaponId];
         if (!weapon) continue;
@@ -1060,6 +1245,7 @@
     if (map.teamMode) {
       if (player.health <= 0 && !playerEliminated) {
         playerEliminated = true;
+        recordPlayerElimination();
         input.clearPendingActions();
         showAlert("Eliminado · tu escuadrón sigue luchando");
         alertClock = 2;
@@ -1167,12 +1353,16 @@
     card.addEventListener("click", () => buyArmor(Number(card.dataset.armor)));
   });
 
+  medkitCards.forEach(card => {
+    card.addEventListener("click", () => buyMedkit(card.dataset.medkit));
+  });
+
   weaponSlotButtons.forEach((button, index) => {
     button.addEventListener("click", () => switchWeaponSlot(index));
   });
 
   healButton.addEventListener("click", useMedkit);
-  document.getElementById("heal-touch").addEventListener("click", useMedkit);
+  healTouchButton.addEventListener("click", useMedkit);
   interactionButton.addEventListener("click", () => { interactRequested = true; });
   document.getElementById("interact-touch").addEventListener("click", () => { interactRequested = true; });
 

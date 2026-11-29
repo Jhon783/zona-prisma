@@ -9,6 +9,8 @@
       this.health = 100;
       this.armor = 0;
       this.medkits = 0;
+      this.smallMedkits = 0;
+      this.largeMedkits = 0;
       this.weapon = weapon;
       this.ammo = weapon.magazine;
       this.reserve = weapon.reserveStart;
