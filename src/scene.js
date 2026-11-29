@@ -13,7 +13,7 @@
       this.renderer.begin(game.player, game.aiming);
       this.crosshair.classList.toggle("aiming", game.aiming);
       this.drawArena(game);
-      for (const bot of game.bots) this.drawBot(bot);
+      for (const bot of game.bots) this.drawBot(bot, game.weapons);
       this.drawTracers(game.tracers);
       this.drawWeapon(game.player, game.characterId);
       if (game.playing) this.drawMinimap(game);
@@ -414,9 +414,10 @@
       this.mapSector.textContent = [northSouth, eastWest].filter(Boolean).join("") || "CENTRO";
     }
 
-    drawBot(bot) {
+    drawBot(bot, weapons) {
       if (!bot.alive) return;
       const renderer = this.renderer;
+      const weapon = weapons[bot.weaponId] || weapons.sidearm;
       const bodyColor = bot.color;
       const yaw = bot.yaw || 0;
       const forwardX = Math.sin(yaw);
@@ -435,7 +436,11 @@
       renderer.drawCube(bot.x + forwardX * .22, 1.61, bot.z + forwardZ * .22, .16, .075, .035, [.18, .9, .8], rotation);
       renderer.drawCube(bot.x - sideX * .36, 1.03, bot.z - sideZ * .36, .12, .31, .12, bodyColor, rotation);
       renderer.drawCube(bot.x + sideX * .36, 1.03, bot.z + sideZ * .36, .12, .31, .12, bodyColor, rotation);
-      renderer.drawCube(weaponX, 1.12, weaponZ, .09, .09, .28, [.16, .23, .28], rotation);
+      if (bot.armor > 0) {
+        renderer.drawCube(bot.x, 1.02, bot.z - forwardZ * .31, .24, .21, .075, [.31, .57, .7], rotation);
+        renderer.drawCube(bot.x, 1.05, bot.z + forwardZ * .31, .24, .21, .075, [.22, .39, .5], rotation);
+      }
+      renderer.drawCube(weaponX, 1.12, weaponZ, .09, .09, weapon.id === "lance" ? .42 : .28, weapon.color, rotation);
       if (bot.shotFlash > 0) {
         const flashX = bot.x + forwardX * .9;
         const flashZ = bot.z + forwardZ * .9;

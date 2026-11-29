@@ -82,8 +82,8 @@
       this.tone(135, 55, .1, "triangle", .035);
     }
 
-    hit() {
-      this.tone(720, 410, .09, "triangle", .12);
+    hit(headshot = false) {
+      this.tone(headshot ? 1050 : 720, headshot ? 680 : 410, .09, "triangle", headshot ? .16 : .12);
     }
 
     kill() {

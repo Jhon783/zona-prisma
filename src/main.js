@@ -27,6 +27,12 @@
   const shopCashLabel = document.getElementById("shop-cash");
   const shopPanel = document.getElementById("shop-panel");
   const shopFeedback = document.getElementById("shop-feedback");
+  const armorCards = [...document.querySelectorAll(".armor-card[data-armor]")];
+  const matchResults = document.getElementById("match-results");
+  const matchScore = document.getElementById("match-score");
+  const resultKills = document.getElementById("result-kills");
+  const resultAssists = document.getElementById("result-assists");
+  const resultMoney = document.getElementById("result-money");
   const characterSection = document.getElementById("character-section");
   const modeSection = document.getElementById("mode-section");
   const populationLabel = document.getElementById("population-label");
@@ -52,13 +58,14 @@
   const weapons = window.GameWeapons;
   const input = new window.GameInput(canvas);
   const audio = new window.GameAudio();
-  const weaponCards = [...document.querySelectorAll(".weapon-card")];
+  const weaponCards = [...document.querySelectorAll(".weapon-card[data-weapon]")];
   const characterCards = [...document.querySelectorAll(".character-card")];
   const modeCards = [...document.querySelectorAll(".mode-card")];
   const characters = {
     nico: "Nico",
     maya: "Maya"
   };
+  const armorPrices = { 0: 0, 25: 100, 50: 200, 100: 350 };
 
   let scene;
   try {
@@ -75,6 +82,10 @@
   let state = "lobby";
   let cash = 100;
   let gameMode = "island";
+  let roundNumber = 0;
+  let teamScore = { blue: 0, red: 0 };
+  let armorLoadout = 0;
+  let botAccounts = new Map();
   let characterId = "nico";
   let map = level.maps[gameMode];
   let selectedWeaponId = "sidearm";
@@ -88,6 +99,10 @@
   let vehicleSeat = null;
   let interactRequested = false;
   let kills = 0;
+  let matchKills = 0;
+  let matchAssists = 0;
+  let matchMoneyEarned = 0;
+  let playerEliminated = false;
   let elapsed = 0;
   let zoneRadius = map.startZoneRadius;
   let zoneSoundPlayed = false;
@@ -107,7 +122,9 @@
     refreshMapObstacles();
     player = new window.GamePlayer(spawn.x, spawn.z, weapons[selectedWeaponId]);
     player.characterId = characterId;
+    player.armor = gameMode === "teams" ? armorLoadout : 0;
     bots = level.makeBots(gameMode);
+    restoreBotLoadouts();
     loot = map.loot.map(item => ({ ...item, active: true }));
     weaponSlots = [{
       id: selectedWeaponId,
@@ -118,6 +135,7 @@
     vehicleSeat = null;
     interactRequested = false;
     kills = 0;
+    playerEliminated = false;
     elapsed = 0;
     zoneRadius = map.startZoneRadius;
     zoneSoundPlayed = false;
@@ -128,6 +146,66 @@
     interactionPrompt.hidden = true;
     showAlert("");
     updateHud();
+  }
+
+  function restoreBotLoadouts() {
+    if (!map.teamMode) return;
+    for (const bot of bots) {
+      const account = botAccounts.get(bot.name);
+      if (!account) continue;
+      bot.cash = account.cash;
+      bot.weaponId = account.weaponId;
+      bot.armor = account.armor;
+    }
+  }
+
+  function purchaseBotGearForRound() {
+    for (const bot of bots) {
+      let account = botAccounts.get(bot.name);
+      if (!account) {
+        account = { cash: 100, weaponId: "sidearm", armor: 0 };
+      } else {
+        account.cash += 200;
+      }
+
+      const weaponOrder = ["sidearm", "carbine", "rapid", "lance"];
+      const currentWeaponIndex = weaponOrder.indexOf(account.weaponId);
+      const nextWeapon = weapons[weaponOrder[currentWeaponIndex + 1]];
+      if (nextWeapon) {
+        const price = nextWeapon.cost - weapons[account.weaponId].cost;
+        if (account.cash >= price) {
+          account.cash -= price;
+          account.weaponId = nextWeapon.id;
+        }
+      }
+
+      const armorTiers = [25, 50, 100];
+      const currentArmorIndex = armorTiers.indexOf(account.armor);
+      const nextArmor = armorTiers[currentArmorIndex + 1];
+      if (nextArmor) {
+        const price = armorPrices[nextArmor] - (armorPrices[account.armor] || 0);
+        if (account.cash >= price) {
+          account.cash -= price;
+          account.armor = nextArmor;
+        }
+      }
+
+      botAccounts.set(bot.name, account);
+      bot.cash = account.cash;
+      bot.weaponId = account.weaponId;
+      bot.armor = account.armor;
+      bot.roundKills = 0;
+    }
+  }
+
+  function bankBotAccounts() {
+    for (const bot of bots) {
+      const account = botAccounts.get(bot.name);
+      if (!account) continue;
+      account.cash = bot.cash || 0;
+      account.weaponId = bot.weaponId || "sidearm";
+      account.armor = bot.armor || 0;
+    }
   }
 
   function refreshMapObstacles() {
@@ -148,10 +226,13 @@
   function updateHud() {
     const aliveBots = bots.filter(bot => bot.alive).length;
     if (map.teamMode) {
-      const allies = bots.filter(bot => bot.alive && bot.team === "blue").length + 1;
+      const allies = bots.filter(bot => bot.alive && bot.team === "blue").length + Number(player.health > 0);
       const enemies = bots.filter(bot => bot.alive && bot.team === "red").length;
       populationLabel.textContent = "Equipos";
       remainingLabel.textContent = `${allies}-${enemies}`;
+      if (state === "playing") {
+        modeBadge.textContent = `${characters[characterId]} · Ronda ${roundNumber} · ${teamScore.blue}-${teamScore.red}`;
+      }
     } else {
       populationLabel.textContent = "Jugadores";
       remainingLabel.textContent = String(aliveBots + 1).padStart(2, "0");
@@ -211,11 +292,23 @@
         ? (weapon.id === selectedWeaponId ? "EQUIPADO" : "ADQUIRIDO")
         : (weapon.cost === 0 ? "GRATIS" : `$${weapon.cost}`);
     }
+    for (const card of armorCards) {
+      const tier = Number(card.dataset.armor);
+      const currentPrice = armorPrices[armorLoadout] || 0;
+      const price = armorPrices[tier] - currentPrice;
+      card.classList.toggle("selected", tier === armorLoadout);
+      card.disabled = gameMode !== "teams" || state !== "armory" || tier <= armorLoadout || cash < price;
+      card.querySelector("span").textContent = tier === armorLoadout
+        ? "EQUIPADO"
+        : tier < armorLoadout ? "SUPERADO" : `$${price}`;
+    }
   }
 
   function showLobby() {
     state = "lobby";
     reset();
+    matchResults.hidden = true;
+    matchScore.hidden = true;
     title.textContent = "Prepara tu partida";
     copy.textContent = "Elige tu apariencia y modo. Entra a la armería del 4 vs 4 antes de desplegarte.";
     icon.textContent = "◇";
@@ -230,19 +323,27 @@
     cashCard.hidden = true;
     returnLobbyButton.hidden = true;
     startButton.textContent = gameMode === "teams" ? "Entrar a la armería" : "Entrar a la partida";
+    startButton.hidden = false;
     overlay.hidden = false;
     modeBadge.hidden = true;
     setCombatWidgets(false);
     updateShop();
   }
 
-  function showArmory() {
+  function showArmory(message = "") {
     state = "armory";
+    input.clearPendingActions();
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
     reset();
-    title.textContent = "Armería de escuadrón";
-    copy.textContent = "Elige tu arma inicial para el duelo 4 vs 4.";
+    purchaseBotGearForRound();
+    matchResults.hidden = true;
+    matchScore.hidden = true;
+    title.textContent = roundNumber > 1 ? `Armería · ronda ${roundNumber}` : "Armería de escuadrón";
+    copy.textContent = message || (roundNumber > 1
+      ? `Marcador ${teamScore.blue}-${teamScore.red}. Compra tu equipo para la siguiente ronda.`
+      : "Elige tu arma y blindaje inicial para el duelo 4 vs 4.");
     icon.textContent = "◇";
-    startButton.textContent = "Desplegar";
+    startButton.textContent = roundNumber > 1 ? `Comenzar ronda ${roundNumber}` : "Desplegar";
     startButton.hidden = false;
     returnLobbyButton.hidden = false;
     dialogHint.hidden = true;
@@ -254,14 +355,92 @@
     cashCard.hidden = false;
     overlay.hidden = false;
     modeBadge.hidden = true;
-    shopFeedback.textContent = "Elige y equipa un arma antes de desplegarte.";
+    shopFeedback.textContent = "Elige arma y blindaje antes de desplegarte.";
     setCombatWidgets(false);
     updateShop();
     audio.select();
   }
 
+  function showMatchResults(won, message) {
+    state = "results";
+    input.clearPendingActions();
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    title.textContent = won ? "¡Partida ganada!" : "Partida terminada";
+    copy.textContent = message;
+    icon.textContent = won ? "✦" : "◇";
+    matchResults.hidden = false;
+    matchScore.hidden = !map.teamMode;
+    if (map.teamMode) {
+      matchScore.textContent = `Rondas ganadas · Tu equipo ${teamScore.blue} - Rival ${teamScore.red}`;
+    }
+    resultKills.textContent = String(matchKills);
+    resultAssists.textContent = String(matchAssists);
+    resultMoney.textContent = `$${matchMoneyEarned}`;
+    startButton.hidden = true;
+    returnLobbyButton.hidden = false;
+    returnLobbyButton.textContent = "Volver al lobby";
+    dialogHint.hidden = true;
+    pauseActions.hidden = true;
+    exitFeedbackForm.hidden = true;
+    characterSection.hidden = true;
+    modeSection.hidden = true;
+    shopPanel.hidden = true;
+    overlay.hidden = false;
+    modeBadge.hidden = true;
+    setCombatWidgets(false);
+    returnLobbyButton.focus();
+    updateHud();
+  }
+
+  function finishTeamRound() {
+    const blueAlive = bots.filter(bot => bot.alive && bot.team === "blue").length + Number(player.health > 0);
+    const redAlive = bots.filter(bot => bot.alive && bot.team === "red").length;
+    if (blueAlive > 0 && redAlive > 0) return false;
+
+    bankBotAccounts();
+    const completedRound = roundNumber;
+    if (blueAlive > 0) teamScore.blue++;
+    else if (redAlive > 0) teamScore.red++;
+
+    if (teamScore.blue >= 4 || teamScore.red >= 4) {
+      const won = teamScore.blue >= 4;
+      showMatchResults(
+        won,
+        `Marcador final: ${teamScore.blue} - ${teamScore.red}. Primer equipo en ganar cuatro rondas.`
+      );
+      return true;
+    }
+
+    const result = blueAlive === 0 && redAlive === 0
+      ? `La ronda ${completedRound} terminó empatada.`
+      : `Ronda ${completedRound} ${blueAlive > 0 ? "ganada" : "perdida"}.`;
+    roundNumber++;
+    armorLoadout = 0;
+    showArmory(`${result} Marcador ${teamScore.blue}-${teamScore.red}. Prepara la siguiente ronda.`);
+    return true;
+  }
+
+  function eliminateBot(victim, killer) {
+    victim.alive = false;
+    if (victim.playerDamage > 0) matchAssists++;
+    if (killer) {
+      addKillFeed(`${killer.name}  ›  ${victim.name}`);
+      if (map.teamMode) {
+        killer.roundKills = (killer.roundKills || 0) + 1;
+        killer.cash = (killer.cash || 0) + 100;
+      }
+    }
+  }
+
   function enterSelectedMode() {
     audio.unlock();
+    matchKills = 0;
+    matchAssists = 0;
+    matchMoneyEarned = 0;
+    teamScore = { blue: 0, red: 0 };
+    roundNumber = gameMode === "teams" ? 1 : 0;
+    armorLoadout = 0;
+    botAccounts = new Map();
     if (gameMode === "teams") showArmory();
     else start();
   }
@@ -279,6 +458,8 @@
     characterSection.hidden = true;
     modeSection.hidden = true;
     shopPanel.hidden = true;
+    matchResults.hidden = true;
+    matchScore.hidden = true;
     returnLobbyButton.hidden = true;
     overlay.hidden = false;
     modeBadge.hidden = false;
@@ -293,10 +474,13 @@
     overlay.hidden = true;
     pauseActions.hidden = true;
     exitFeedbackForm.hidden = true;
+    matchResults.hidden = true;
     returnLobbyButton.hidden = true;
+    shopPanel.hidden = true;
     modeBadge.textContent = `${characters[characterId]} · ${map.name}`;
     modeBadge.hidden = false;
     setCombatWidgets(true);
+    updateHud();
     lastTime = performance.now();
   }
 
@@ -359,7 +543,7 @@
   }
 
   function buyOrEquip(weaponId) {
-    if (gameMode !== "teams") return;
+    if (gameMode !== "teams" || state !== "armory") return;
     const weapon = weapons[weaponId];
     if (!weapon) return;
     if (!purchasedWeapons.has(weaponId)) {
@@ -378,6 +562,23 @@
     selectedWeaponId = weaponId;
     updateShop();
     cashLabel.textContent = `$${cash}`;
+  }
+
+  function buyArmor(tier) {
+    if (gameMode !== "teams" || state !== "armory" || !Object.prototype.hasOwnProperty.call(armorPrices, tier)) return;
+    if (tier <= armorLoadout) return;
+    const price = armorPrices[tier] - (armorPrices[armorLoadout] || 0);
+    if (cash < price) {
+      shopFeedback.textContent = `Te faltan $${price - cash} para mejorar a ${tier} de blindaje.`;
+      return;
+    }
+    cash -= price;
+    armorLoadout = tier;
+    player.armor = tier;
+    shopFeedback.textContent = `Blindaje mejorado a ${tier}.`;
+    audio.purchase();
+    updateShop();
+    updateHud();
   }
 
   function reloadWeapon() {
@@ -588,6 +789,7 @@
     const direction = directionFromAim();
     const origin = { x: player.x, y: player.eyeY, z: player.z };
     let hit = null;
+    let hitIsHeadshot = false;
     let closestDistance = 32;
     for (const bot of bots) {
       if (!bot.alive || (map.teamMode && bot.team === "blue")) continue;
@@ -600,20 +802,36 @@
       const distanceSquared = dx * dx + dy * dy + dz * dz;
       const missSquared = distanceSquared - alongRay * alongRay;
       if (missSquared > .66 * .66 || lineBlocked(origin, direction, alongRay, vehicleSeat && vehicleSeat.id)) continue;
+      const headDy = 1.57 - origin.y;
+      const headAlong = dx * direction.x + headDy * direction.y + dz * direction.z;
+      const headDistanceSquared = dx * dx + headDy * headDy + dz * dz;
+      const headMissSquared = headDistanceSquared - headAlong * headAlong;
       closestDistance = alongRay;
       hit = bot;
+      hitIsHeadshot = headAlong > 0 && headMissSquared <= .24 * .24;
     }
 
     if (hit) {
-      hit.health -= player.weapon.damage;
+      const damage = player.weapon.damage * (hitIsHeadshot ? 2 : 1);
+      const absorbed = Math.min(hit.armor || 0, damage * .65);
+      hit.armor = Math.max(0, (hit.armor || 0) - absorbed);
+      hit.health = Math.max(0, hit.health - (damage - absorbed));
+      hit.playerDamage = (hit.playerDamage || 0) + damage;
       hitMarkerTime = .16;
       crosshair.classList.add("hit");
-      audio.hit();
+      crosshair.classList.toggle("headshot", hitIsHeadshot);
+      audio.hit(hitIsHeadshot);
+      if (hitIsHeadshot) {
+        showAlert("¡Tiro a la cabeza! · daño doble");
+        alertClock = 1.2;
+      }
       if (hit.health <= 0) {
         hit.alive = false;
         kills++;
+        matchKills++;
         const reward = map.teamMode ? 100 : 0;
         cash += reward;
+        matchMoneyEarned += reward;
         audio.kill();
         addKillFeed(`Tú  ›  ${hit.name}`);
         showAlert(reward ? `Rival eliminado · +$${reward}` : "Rival eliminado");
@@ -632,7 +850,7 @@
 
   function findBotTarget(bot) {
     const candidates = [];
-    if (!map.teamMode || bot.team === "red") {
+    if (player.health > 0 && (!map.teamMode || bot.team === "red")) {
       candidates.push({ target: player, isPlayer: true, x: player.x, y: player.eyeY, z: player.z });
     }
     for (const candidate of bots) {
@@ -683,6 +901,7 @@
     bot.fireCooldown -= dt;
 
     if (distance < 24 && bot.fireCooldown <= 0) {
+      const weaponRank = Math.max(0, ["sidearm", "carbine", "rapid", "lance"].indexOf(bot.weaponId));
       const origin = { x: bot.x, y: 1.15, z: bot.z };
       const targetPosition = { x: target.x, y: target.y, z: target.z };
       const shotDistance = Math.hypot(targetPosition.x - origin.x, targetPosition.y - origin.y, targetPosition.z - origin.z);
@@ -699,29 +918,35 @@
           direction, distance: shotDistance,
           life: .16, enemy: true
         });
-        if (Math.random() < .14) {
+        if (Math.random() < .14 + weaponRank * .02) {
           if (target.isPlayer) {
-            const damage = 4 + Math.random() * 2;
+            const damage = 4 + Math.random() * 2 + weaponRank * 1.5;
             const absorbed = Math.min(player.armor, damage * .65);
             player.armor -= absorbed;
             player.health = Math.max(0, player.health - (damage - absorbed));
             audio.damage();
+            if (player.health <= 0 && map.teamMode) {
+              bot.roundKills = (bot.roundKills || 0) + 1;
+              bot.cash = (bot.cash || 0) + 100;
+            }
           } else {
-            target.target.health -= 4 + Math.random() * 2;
+            const damage = 4 + Math.random() * 2 + weaponRank * 1.5;
+            const absorbed = Math.min(target.target.armor || 0, damage * .65);
+            target.target.armor = Math.max(0, (target.target.armor || 0) - absorbed);
+            target.target.health -= damage - absorbed;
             if (target.target.health <= 0) {
-              target.target.alive = false;
-              addKillFeed(`${bot.name}  ›  ${target.target.name}`);
+              eliminateBot(target.target, bot);
             }
           }
         }
       }
-      bot.fireCooldown = 2.5 + Math.random() * .9;
+      bot.fireCooldown = Math.max(1.35, 2.5 - weaponRank * .28) + Math.random() * .9;
     }
 
     const botZoneDistance = Math.hypot(bot.x - map.zoneCenterX, bot.z - map.zoneCenterZ);
     if (botZoneDistance > zoneRadius) {
       bot.health -= 5 * dt;
-      if (bot.health <= 0) bot.alive = false;
+      if (bot.health <= 0) eliminateBot(bot, null);
     }
   }
 
@@ -765,46 +990,58 @@
         Math.max(0, elapsed - map.zoneShrinkDelay) / (map.zoneDuration - map.zoneShrinkDelay)
       )
     );
-    const shouldInteract = interactRequested || input.wasPressed("KeyE");
-    interactRequested = false;
-    if (vehicleSeat) {
-      if (shouldInteract) interactWithVehicle();
-      else updateVehicle(dt);
-    } else {
-      player.update(dt, input, map.obstacles, map.bounds);
-      if (shouldInteract) interactWithVehicle();
-    }
+    if (player.health > 0) {
+      const shouldInteract = interactRequested || input.wasPressed("KeyE");
+      interactRequested = false;
+      if (vehicleSeat) {
+        if (shouldInteract) interactWithVehicle();
+        else updateVehicle(dt);
+      } else {
+        player.update(dt, input, map.obstacles, map.bounds);
+        if (shouldInteract) interactWithVehicle();
+      }
 
-    if (input.wasPressed("Digit1")) switchWeaponSlot(0);
-    if (input.wasPressed("Digit2")) switchWeaponSlot(1);
-    if (input.wasPressed("KeyQ")) useMedkit();
-    if (input.wasPressed("KeyR")) reloadWeapon();
-    if (input.takeFire()) shoot();
-    pickUpLoot();
-    updateInteractionPrompt();
-    if (player.health <= 0) {
-      setOverlay("lost", "Te han superado", "La zona se queda con la arena. Ajusta tu estrategia y vuelve a desplegarte.", "Volver al lobby", "◇");
-      updateHud();
-      return;
+      if (input.wasPressed("Digit1")) switchWeaponSlot(0);
+      if (input.wasPressed("Digit2")) switchWeaponSlot(1);
+      if (input.wasPressed("KeyQ")) useMedkit();
+      if (input.wasPressed("KeyR")) reloadWeapon();
+      if (input.takeFire()) shoot();
+      pickUpLoot();
+      updateInteractionPrompt();
     }
 
     for (const bot of bots) {
       if (bot.alive) updateBot(bot, dt);
     }
-    if (player.health <= 0) {
-      setOverlay("lost", "Te han superado", "La zona se queda con la arena. Ajusta tu estrategia y vuelve a desplegarte.", "Volver al lobby", "◇");
-      updateHud();
+
+    if (!map.teamMode && player.health <= 0) {
+      showMatchResults(false, "Has sido eliminado en la Isla abierta.");
       return;
     }
 
     const distanceFromZone = Math.hypot(player.x - map.zoneCenterX, player.z - map.zoneCenterZ);
-    if (distanceFromZone > zoneRadius) player.health = Math.max(0, player.health - 8 * dt);
-    const enemiesAlive = bots.filter(bot => bot.alive && (!map.teamMode || bot.team === "red")).length;
-    if (enemiesAlive === 0) {
-      const result = map.teamMode
-        ? `Tu equipo ganó el duelo 4 vs 4 con ${Math.ceil(player.health)} de energía restante.`
-        : `Has sobrevivido en la isla con ${Math.ceil(player.health)} de energía restante.`;
-      setOverlay("won", map.teamMode ? "¡Victoria de equipo!" : "¡Último en pie!", result, "Volver al lobby", "✦");
+    if (player.health > 0 && distanceFromZone > zoneRadius) {
+      player.health = Math.max(0, player.health - 8 * dt);
+    }
+
+    if (map.teamMode) {
+      if (player.health <= 0 && !playerEliminated) {
+        playerEliminated = true;
+        input.clearPendingActions();
+        showAlert("Eliminado · tu escuadrón sigue luchando");
+        alertClock = 2;
+      }
+      if (finishTeamRound()) return;
+    } else {
+      if (player.health <= 0) {
+        showMatchResults(false, "Has sido eliminado en la Isla abierta.");
+        return;
+      }
+      const enemiesAlive = bots.filter(bot => bot.alive).length;
+      if (enemiesAlive === 0) {
+        showMatchResults(true, `Has sobrevivido en la isla con ${Math.ceil(player.health)} de energía restante.`);
+        return;
+      }
     }
 
     alertClock = Math.max(0, alertClock - dt);
@@ -815,7 +1052,10 @@
     }
 
     hitMarkerTime = Math.max(0, hitMarkerTime - dt);
-    if (hitMarkerTime === 0) crosshair.classList.remove("hit");
+    if (hitMarkerTime === 0) {
+      crosshair.classList.remove("hit");
+      crosshair.classList.remove("headshot");
+    }
     tracers = tracers.filter(tracer => {
       tracer.life -= dt;
       return tracer.life > 0;
@@ -826,6 +1066,7 @@
   function render() {
     const inLobby = state === "lobby";
     gameFrame.classList.toggle("is-lobby", inLobby);
+    gameFrame.classList.toggle("has-menu-overlay", !inLobby && !overlay.hidden);
     if (inLobby) {
       scene.renderLobby(characterId);
       return;
@@ -850,7 +1091,7 @@
   window.addEventListener("keydown", event => {
     if (event.code === "Enter" && state === "lobby") enterSelectedMode();
     else if (event.code === "Enter" && state === "armory") start();
-    else if (event.code === "Enter" && (state === "won" || state === "lost")) showLobby();
+    else if (event.code === "Enter" && state === "results") showLobby();
     if (event.code === "Escape" && state === "playing") {
       setOverlay("paused", "Partida en pausa", "La arena espera. Vuelve cuando estés listo.", "Continuar", "Ⅱ");
       if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -887,6 +1128,10 @@
 
   weaponCards.forEach(card => {
     card.addEventListener("click", () => buyOrEquip(card.dataset.weapon));
+  });
+
+  armorCards.forEach(card => {
+    card.addEventListener("click", () => buyArmor(Number(card.dataset.armor)));
   });
 
   weaponSlotButtons.forEach((button, index) => {

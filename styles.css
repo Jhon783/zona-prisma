@@ -114,6 +114,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; cursor
 .crosshair b { width: 6px; height: 2px; right: 0; top: 9px; }
 .crosshair.locked { opacity: .65; }
 .crosshair.hit::before, .crosshair.hit::after, .crosshair.hit i, .crosshair.hit b { background: #ff8293; }
+.crosshair.headshot::before, .crosshair.headshot::after, .crosshair.headshot i, .crosshair.headshot b { background: #ffd36b; }
 .crosshair.aiming { width: 15px; height: 15px; }
 .crosshair.aiming::before { left: 7px; height: 4px; }
 .crosshair.aiming::after { left: 7px; height: 4px; }
@@ -409,6 +410,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; cursor
 .mode-card.selected .mode-check { opacity: 1; }
 
 .shop-panel { margin: 0 0 8px; }
+.armor-shop { margin-top: 9px; }
 .shop-heading { display: flex; justify-content: space-between; margin: 0 2px 8px; color: #aebdc5; font-size: 11px; }
 .shop-heading strong { color: #f5d477; font-size: 14px; }
 .weapon-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
@@ -432,6 +434,21 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; cursor
 .weapon-card.selected { border-color: #78ebc6; box-shadow: inset 0 0 0 1px #78ebc644; }
 .weapon-card:disabled { opacity: .48; cursor: not-allowed; }
 .shop-feedback { display: block; min-height: 12px; margin-top: 5px; color: #9eafb8; font-size: 9px; }
+
+.match-results { width: min(100%, 440px); margin: 10px auto; }
+.match-results[hidden], .match-score[hidden] { display: none; }
+.match-score { margin: 0 0 8px; color: #78ebc6; font-size: 13px; font-weight: 800; }
+.match-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.match-stats > div {
+  display: grid;
+  gap: 5px;
+  padding: 9px 5px;
+  border: 1px solid #3c5960;
+  border-radius: 9px;
+  background: #182b34;
+}
+.match-stats span { color: #9eafb8; font-size: 9px; }
+.match-stats strong { color: #f5d477; font-size: 14px; }
 
 #start-button {
   padding: 12px 24px;
@@ -539,6 +556,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; cursor
   .game-frame.is-lobby { height: min(78dvh, 720px); min-height: 480px; }
   .game-frame.is-lobby { aspect-ratio: auto; }
   .game-frame.is-lobby canvas#game { aspect-ratio: auto; }
+  .game-frame.has-menu-overlay { min-height: min(78dvh, 600px); }
   .game-frame.is-lobby .overlay {
     place-items: end center;
     padding: 9px;

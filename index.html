@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101820">
   <title>Zona Prisma: combate en la isla</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=match-4-rounds-v4">
 </head>
 <body>
   <main class="game-shell">
@@ -114,8 +114,33 @@
                 <strong>Lanza</strong><small>Potente · 6 cargas</small><span>$700</span>
               </button>
             </div>
+            <section class="armor-shop" aria-labelledby="armor-shop-heading">
+              <div class="section-heading">
+                <span id="armor-shop-heading">Blindaje</span>
+                <small>Compra una mejora para esta ronda</small>
+              </div>
+              <div class="weapon-grid">
+                <button class="weapon-card armor-card" type="button" data-armor="25">
+                  <strong>Placas 25</strong><small>Blindaje total · 25</small><span>$100</span>
+                </button>
+                <button class="weapon-card armor-card" type="button" data-armor="50">
+                  <strong>Placas 50</strong><small>Blindaje total · 50</small><span>$200</span>
+                </button>
+                <button class="weapon-card armor-card" type="button" data-armor="100">
+                  <strong>Placas 100</strong><small>Blindaje total · 100</small><span>$350</span>
+                </button>
+              </div>
+            </section>
             <small class="shop-feedback" id="shop-feedback">Acércate a las cajas brillantes para recoger armas.</small>
           </div>
+          <section class="match-results" id="match-results" aria-live="polite" hidden>
+            <p class="match-score" id="match-score" hidden></p>
+            <div class="match-stats">
+              <div><span>Bajas</span><strong id="result-kills">0</strong></div>
+              <div><span>Asistencias</span><strong id="result-assists">0</strong></div>
+              <div><span>Créditos ganados</span><strong id="result-money">$0</strong></div>
+            </div>
+          </section>
           <button id="start-button" type="button">Entrar a la partida</button>
           <button id="return-lobby-button" class="menu-secondary" type="button" hidden>Volver al lobby</button>
           <div class="pause-actions" id="pause-actions" hidden>
@@ -176,13 +201,13 @@
     </nav>
   </main>
 
-  <script src="src/level.js"></script>
+  <script src="src/level.js?v=match-4-rounds-v4"></script>
   <script src="src/input.js"></script>
-  <script src="src/audio.js"></script>
+  <script src="src/audio.js?v=match-4-rounds-v4"></script>
   <script src="src/weapons.js"></script>
   <script src="src/player.js"></script>
   <script src="src/renderer.js"></script>
-  <script src="src/scene.js?v=983bb47"></script>
-  <script src="src/main.js?v=983bb47"></script>
+  <script src="src/scene.js?v=match-4-rounds-v4"></script>
+  <script src="src/main.js?v=match-4-rounds-v4"></script>
 </body>
 </html>
