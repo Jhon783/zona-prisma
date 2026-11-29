@@ -1,6 +1,8 @@
 # Zona Prisma
 
-Prototipo 3D local de combate contra bots. Abre `index.html` en el navegador para jugar; no necesita servidor, base de datos ni recursos externos.
+Prototipo 3D de combate contra bots. La pantalla de cuenta usa Firebase Authentication y Cloud Firestore, por lo que necesita Internet y debe servirse desde un dominio HTTP/HTTPS; no abras `index.html` directamente como archivo local.
+
+Para probarlo localmente, desde la raíz del proyecto ejecuta `python -m http.server 8000` y abre `http://localhost:8000`. Firebase permite `localhost` para desarrollo. El sitio público se publica en GitHub Pages.
 
 ## Estructura
 
@@ -14,6 +16,10 @@ Prototipo 3D local de combate contra bots. Abre `index.html` en el navegador par
 - `src/input.js`: teclado, ratón, cámara táctil por deslizamiento y controles en pantalla.
 - `src/audio.js`: efectos de disparos, impactos, compras, recargas y eventos de partida con Web Audio.
 - `src/weapons.js`: atributos de las armas.
+- `src/firebase-config.js`: configuración pública de Firebase para la app web.
+- `src/auth.js`: acceso, perfiles, consentimiento y reservas de apodos.
+- `firestore.rules`: reglas de seguridad para perfiles privados y apodos únicos.
+- `terms.html` y `privacy.html`: borradores informativos de los textos legales.
 
 ## Modos y controles
 
@@ -27,3 +33,13 @@ Prototipo 3D local de combate contra bots. Abre `index.html` en el navegador par
 - **Móvil:** usa los botones en pantalla para moverte, saltar, disparar, recargar, curarte e interactuar; desliza sobre la partida para girar la cámara y apunta manualmente. No hay autoapuntado. El lobby muestra al personaje elegido en una escena 3D.
 - **Sonido:** efectos sintetizados para disparos, impactos, bajas, recargas, curación, botín, compras y cierre de zona; el navegador los activa con la primera interacción.
 - **WASD**, **Espacio**, **Shift**, **E**, **Q**, **R**, **1/2** y clic izquierdo/derecho: movimiento, salto, correr, vehículo, botiquín, recarga, cambio de arma, disparo y apuntado.
+
+## Cuentas y datos
+
+- Acceso disponible con correo/contraseña, Google o como invitado. El invitado puede vincular Google o correo más adelante para conservar el UID y el progreso futuro.
+- Facebook está pendiente de una app de Meta y de configurar su App ID y App Secret directamente en Firebase Console. No introduzcas el secreto en el repositorio ni en el chat.
+- Se exige declarar tener al menos 18 años. Se guarda un rango de edad, no la fecha de nacimiento. Nombre real, género, país y ciudad son opcionales.
+- Firebase Authentication gestiona el acceso. El perfil se guarda en Firestore en `southamerica-east1`; las reglas de producción están en `firestore.rules`.
+- Antes de permitir escrituras, publica las reglas de Firestore en Firebase Console (Build → Firestore Database → Rules) o, con Firebase CLI autenticada, ejecuta `firebase deploy --only firestore:rules`.
+- Los términos y la política son borradores, no asesoría legal. El correo público de soporte está incluido; revisa ambos textos legalmente antes de un lanzamiento comercial.
+- El filtro de apodos es inicial; no es una herramienta de moderación exhaustiva.

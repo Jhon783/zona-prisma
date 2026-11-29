@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>Política de privacidad · Zona Prisma</title>
+  <link rel="stylesheet" href="styles.css?v=accounts-v2">
+</head>
+<body>
+  <main class="legal-shell">
+    <a class="brand legal-brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">◇</span>
+      <span><strong>Zona Prisma</strong><small>Combate en la isla</small></span>
+    </a>
+    <article class="legal-card">
+      <p class="eyebrow">BORRADOR · VERSIÓN 1.0</p>
+      <h1>Política de privacidad</h1>
+      <p class="legal-date">Última actualización: 29 de noviembre de 2026</p>
+      <p><strong>Este documento es un borrador informativo, no asesoría legal.</strong> El contacto de privacidad está indicado abajo y la política debe revisarse antes de un lanzamiento comercial.</p>
+
+      <h2>1. Datos que se procesan</h2>
+      <ul>
+        <li><strong>Cuenta:</strong> Firebase Authentication administra el identificador de usuario y los datos necesarios para iniciar sesión. Si eliges correo o Google, el proveedor procesa los datos de acceso correspondientes.</li>
+        <li><strong>Perfil:</strong> el apodo y un rango de edad (18–24, 25–34, 35–44 o 45+). El perfil también guarda la confirmación de mayoría de edad y las versiones de términos y privacidad aceptadas.</li>
+        <li><strong>Datos opcionales:</strong> nombre real, género, país y ciudad, solo si decides introducirlos.</li>
+        <li><strong>Cuenta de invitado:</strong> un identificador anónimo de Firebase y un apodo generado. No requiere correo.</li>
+        <li><strong>Reserva de apodo:</strong> Firestore guarda el apodo y el identificador de cuenta para evitar duplicados. El perfil completo solo puede leerlo su titular autenticado.</li>
+      </ul>
+      <p>No pedimos fecha de nacimiento completa, ubicación GPS, contactos, micrófono, cámara ni datos de pago. No hay chat, publicidad ni analítica en esta versión.</p>
+
+      <h2>2. Para qué se usan</h2>
+      <p>Los datos se usan para autenticarte, crear y mantener tu perfil, evitar apodos duplicados, recordar la aceptación de las condiciones y proteger el acceso. Los datos opcionales no son necesarios para jugar.</p>
+
+      <h2>3. Servicios y almacenamiento</h2>
+      <p>La página estática se publica en GitHub Pages. Firebase Authentication y Cloud Firestore, servicios de Google Firebase, procesan la autenticación y el perfil. Los perfiles de Firestore se alojan en la región de São Paulo (southamerica-east1); la gestión de identidad de Firebase puede seguir las condiciones y ubicaciones indicadas por Google. Google puede recibir los datos necesarios cuando eliges el inicio de sesión con Google. Facebook no está habilitado actualmente.</p>
+      <p>La sesión de Firebase puede permanecer en el almacenamiento del navegador para que no tengas que iniciar sesión cada vez. Durante un flujo de acceso, el navegador conserva temporalmente la confirmación de consentimiento en sessionStorage; no se guarda allí el perfil.</p>
+
+      <h2>4. Conservación y eliminación</h2>
+      <p>El perfil se conserva mientras la cuenta siga activa o hasta que se solicite su eliminación. La cuenta de invitado puede dejar de estar accesible al borrar los datos del navegador. Para solicitar acceso, corrección o eliminación, escribe a <a href="mailto:giraldorestrepo2005@gmail.com">giraldorestrepo2005@gmail.com</a>. No envíes información personal mediante comentarios públicos.</p>
+
+      <h2>5. Seguridad y acceso</h2>
+      <p>Firestore está configurado para que cada cuenta solo pueda leer y modificar su propio perfil, con una reserva separada para el apodo. Aun así, ningún servicio en Internet puede garantizar seguridad absoluta. No compartas tu contraseña.</p>
+
+      <h2>6. Menores y cambios</h2>
+      <p>El servicio está destinado a mayores de 18 años. La confirmación de edad es una declaración y no una comprobación documental. La política puede actualizarse; si cambia su versión, se pedirá aceptar el texto actualizado.</p>
+
+      <h2>7. Contacto</h2>
+      <p>Correo para asuntos de privacidad: <a href="mailto:giraldorestrepo2005@gmail.com">giraldorestrepo2005@gmail.com</a>. Consulta con asesoría legal para definir los derechos aplicables según cada país antes de publicar esta política como definitiva.</p>
+    </article>
+    <p class="legal-back"><a href="index.html">Volver a Zona Prisma</a> · <a href="terms.html">Términos de uso</a></p>
+  </main>
+</body>
+</html>

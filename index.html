@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101820">
   <title>Zona Prisma: combate en la isla</title>
-  <link rel="stylesheet" href="styles.css?v=match-4-rounds-v7">
+  <link rel="stylesheet" href="styles.css?v=accounts-v2">
 </head>
 <body>
-  <main class="game-shell">
+  <main class="game-shell" inert>
     <header class="topbar">
       <a class="brand" href="#" aria-label="Zona Prisma: combate en la isla">
         <span class="brand-mark" aria-hidden="true">◇</span>
@@ -17,6 +17,7 @@
           <small>Combate en la isla</small>
         </span>
       </a>
+      <button class="account-button" id="account-button" type="button" hidden>Cuenta</button>
       <div class="hud" aria-label="Estado de la partida">
         <div class="hud-card"><span id="population-label">Jugadores</span><strong id="remaining">20</strong></div>
         <div class="hud-card health-card"><span>Salud</span><strong id="health">100</strong></div>
@@ -238,6 +239,95 @@
     </nav>
   </main>
 
+  <section class="account-gate" id="account-gate" role="dialog" aria-modal="true" aria-labelledby="account-title">
+    <div class="account-card">
+      <a class="brand account-brand" href="#" aria-label="Zona Prisma">
+        <span class="brand-mark" aria-hidden="true">◇</span>
+        <span><strong>Zona Prisma</strong><small>Acceso de jugador</small></span>
+      </a>
+      <h1 id="account-title">Entra a la partida</h1>
+      <p class="account-description" id="account-description">Inicia sesión o prueba el juego como invitado. Para crear un perfil debes confirmar que tienes 18 años o más.</p>
+      <p class="account-message" id="account-message" role="status" aria-live="polite">Conectando de forma segura…</p>
+
+      <section id="account-access">
+        <div class="account-social">
+          <button type="button" class="account-secondary" id="google-signin">Continuar con Google</button>
+          <button type="button" class="account-secondary" id="facebook-signin" aria-describedby="facebook-note">Continuar con Facebook</button>
+        </div>
+        <small class="account-note" id="facebook-note">Facebook estará disponible cuando se conecte una app de Meta.</small>
+        <div class="account-divider"><span>o con correo</span></div>
+        <form id="account-auth-form">
+          <label for="account-email">Correo electrónico</label>
+          <input id="account-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+          <label for="account-password">Contraseña</label>
+          <input id="account-password" name="password" type="password" autocomplete="current-password" minlength="6" required>
+          <button class="account-primary" id="account-submit" type="submit">Iniciar sesión</button>
+        </form>
+        <button class="account-link" id="account-mode-toggle" type="button">¿No tienes cuenta? Crear una</button>
+        <button class="account-link" id="account-reset-password" type="button">Olvidé mi contraseña</button>
+        <div class="account-consent" id="account-consent" hidden>
+          <label class="account-checkbox"><input id="adult-confirmation" type="checkbox"><span>Confirmo que tengo al menos 18 años.</span></label>
+          <label for="account-age-band">Mi rango de edad</label>
+          <select id="account-age-band">
+            <option value="">Selecciona un rango</option>
+            <option value="18-24">18–24</option>
+            <option value="25-34">25–34</option>
+            <option value="35-44">35–44</option>
+            <option value="45+">45 o más</option>
+          </select>
+          <label class="account-checkbox"><input id="terms-confirmation" type="checkbox"><span>He leído y acepto los <a href="terms.html" target="_blank" rel="noopener">términos</a> y la <a href="privacy.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
+        </div>
+        <button class="account-primary account-guest" id="guest-signin" type="button">Probar como invitado</button>
+      </section>
+
+      <form class="account-profile" id="account-profile" hidden>
+        <h2>Completa tu perfil</h2>
+        <p>Solo el apodo será visible como nombre de jugador. Los demás datos son opcionales, excepto el rango de edad.</p>
+        <label for="profile-display-name">Apodo de juego</label>
+        <input id="profile-display-name" name="displayName" type="text" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]+" autocomplete="nickname" required>
+        <small class="account-note">3–16 letras, números o guion bajo. No se permiten insultos evidentes.</small>
+        <label for="profile-age-band">Rango de edad</label>
+        <select id="profile-age-band" name="ageBand" required>
+          <option value="">Selecciona un rango</option>
+          <option value="18-24">18–24</option>
+          <option value="25-34">25–34</option>
+          <option value="35-44">35–44</option>
+          <option value="45+">45 o más</option>
+        </select>
+        <div class="account-consent" id="profile-consent">
+          <label class="account-checkbox"><input id="profile-adult-confirmation" type="checkbox" required><span>Confirmo que tengo al menos 18 años.</span></label>
+          <label class="account-checkbox"><input id="profile-terms-confirmation" type="checkbox" required><span>Acepto los <a href="terms.html" target="_blank" rel="noopener">términos</a> y la <a href="privacy.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
+        </div>
+        <label for="profile-real-name">Nombre real (opcional)</label>
+        <input id="profile-real-name" name="realName" type="text" maxlength="80" autocomplete="name">
+        <label for="profile-gender">Género (opcional)</label>
+        <select id="profile-gender" name="gender">
+          <option value="">Prefiero no indicarlo</option>
+          <option value="hombre">Hombre</option>
+          <option value="mujer">Mujer</option>
+          <option value="otro">Otro</option>
+        </select>
+        <label for="profile-country">País (opcional)</label>
+        <input id="profile-country" name="country" type="text" maxlength="80" autocomplete="country-name">
+        <label for="profile-city">Ciudad (opcional)</label>
+        <input id="profile-city" name="city" type="text" maxlength="80" autocomplete="address-level2">
+        <button class="account-primary" type="submit">Guardar y jugar</button>
+      </form>
+
+      <section class="account-session" id="account-session" hidden>
+        <h2>Tu cuenta</h2>
+        <p id="account-session-name"></p>
+        <p class="account-note" id="account-session-note"></p>
+        <button class="account-secondary" id="account-edit-profile" type="button">Editar perfil</button>
+        <button class="account-secondary" id="account-upgrade" type="button" hidden>Vincular y guardar mi progreso</button>
+        <button class="account-primary" id="account-continue" type="button">Volver al juego</button>
+        <button class="account-link" id="account-signout" type="button">Cerrar sesión</button>
+      </section>
+
+      <small class="account-legal-note">El filtro de apodos es inicial y puede no detectar todas las variantes. Los textos legales son informativos y deben revisarse antes de un lanzamiento comercial.</small>
+    </div>
+  </section>
+
   <script src="src/level.js?v=match-4-rounds-v7"></script>
   <script src="src/input.js"></script>
   <script src="src/audio.js?v=match-4-rounds-v4"></script>
@@ -245,6 +335,7 @@
   <script src="src/player.js?v=match-4-rounds-v6"></script>
   <script src="src/renderer.js"></script>
   <script src="src/scene.js?v=match-4-rounds-v4"></script>
-  <script src="src/main.js?v=match-4-rounds-v7"></script>
+  <script src="src/main.js?v=match-4-rounds-v8"></script>
+  <script type="module" src="src/auth.js?v=accounts-v2"></script>
 </body>
 </html>

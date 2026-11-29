@@ -77,6 +77,11 @@
   const armorPrices = { 0: 0, 25: 100, 50: 200, 100: 350 };
   const medkitPrices = { small: 100, large: 250 };
   const playerStatsId = "player";
+  let playerDisplayName = "";
+
+  function getPlayerDisplayName() {
+    return playerDisplayName || characters[characterId];
+  }
 
   let scene;
   try {
@@ -118,6 +123,15 @@
   let playerEliminated = false;
   let elapsed = 0;
   let zoneRadius = map.startZoneRadius;
+
+  document.addEventListener("zona-prisma:profile", (event) => {
+    const displayName = event.detail && event.detail.displayName;
+    if (typeof displayName !== "string" || !displayName) return;
+    playerDisplayName = displayName;
+    const stats = matchStats.get(playerStatsId);
+    if (stats) stats.name = displayName;
+    if (!matchScoreboard.hidden) renderMatchScoreboard();
+  });
   let zoneSoundPlayed = false;
   let tracers = [];
   let hitMarkerTime = 0;
@@ -256,7 +270,7 @@
     matchStats = new Map();
     if (gameMode !== "teams") return;
     const roster = [
-      { id: playerStatsId, name: characters[characterId], team: "blue" },
+      { id: playerStatsId, name: getPlayerDisplayName(), team: "blue" },
       ...level.makeBots(gameMode).map(bot => ({ id: bot.name, name: bot.name, team: bot.team }))
     ];
     for (const participant of roster) {
@@ -276,7 +290,7 @@
     const bot = bots.find(candidate => candidate.name === id);
     stats = {
       id,
-      name: id === playerStatsId ? characters[characterId] : id,
+      name: id === playerStatsId ? getPlayerDisplayName() : id,
       team: id === playerStatsId ? "blue" : bot ? bot.team : "red",
       kills: 0,
       assists: 0,
@@ -373,7 +387,7 @@
       populationLabel.textContent = "Equipos";
       remainingLabel.textContent = `${allies}-${enemies}`;
       if (state === "playing") {
-        modeBadge.textContent = `${characters[characterId]} · Ronda ${roundNumber} · ${teamScore.blue}-${teamScore.red}`;
+        modeBadge.textContent = `${getPlayerDisplayName()} · Ronda ${roundNumber} · ${teamScore.blue}-${teamScore.red}`;
       }
     } else {
       populationLabel.textContent = "Jugadores";
@@ -649,7 +663,7 @@
     matchResults.hidden = true;
     returnLobbyButton.hidden = true;
     shopPanel.hidden = true;
-    modeBadge.textContent = `${characters[characterId]} · ${map.name}`;
+    modeBadge.textContent = `${getPlayerDisplayName()} · ${map.name}`;
     modeBadge.hidden = false;
     setCombatWidgets(true);
     updateHud();

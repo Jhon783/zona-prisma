@@ -703,3 +703,153 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; cursor
   .touch-controls { display: flex; margin-top: 6px; }
   .touch-hint { display: none; }
 }
+
+.account-button {
+  flex: 0 0 auto;
+  padding: 9px 13px;
+  border: 1px solid #547f79;
+  border-radius: 9px;
+  background: #172a30;
+  color: #b6f5e1;
+  font-weight: 700;
+}
+
+.account-button:hover { background: #203b3d; }
+
+.account-gate {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 16px;
+  background:
+    radial-gradient(ellipse at 18% 10%, #243b45 0%, transparent 42%),
+    #080d13ed;
+  backdrop-filter: blur(8px);
+}
+
+.account-gate[hidden],
+#account-access[hidden],
+.account-profile[hidden],
+.account-session[hidden],
+.account-consent[hidden] { display: none; }
+
+.account-card {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 500px);
+  max-height: min(94dvh, 850px);
+  overflow-y: auto;
+  padding: clamp(18px, 4vw, 30px);
+  border: 1px solid #47665f;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #1a2832, #111a23);
+  box-shadow: 0 24px 80px #000b;
+}
+
+.account-brand { margin-bottom: 4px; }
+.account-card h1 { margin: 0; font-size: clamp(24px, 5vw, 32px); }
+.account-card h2 { margin: 4px 0 0; font-size: 20px; }
+.account-card p { margin: 0; color: #bdcbd3; line-height: 1.5; }
+.account-description { font-size: 14px; }
+.account-message { min-height: 1.5em; color: #8fe6ca !important; font-size: 13px; }
+.account-message[data-error="true"] { color: #ffb3b7 !important; }
+
+.account-social,
+.account-profile,
+.account-session,
+#account-auth-form { display: grid; gap: 9px; }
+
+.account-card label { color: #dce8e8; font-size: 12px; font-weight: 700; }
+.account-card input:not([type="checkbox"]),
+.account-card select {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #405461;
+  border-radius: 8px;
+  background: #0e171f;
+  color: #edf2f5;
+}
+
+.account-card input:focus-visible,
+.account-card select:focus-visible,
+.account-card button:focus-visible,
+.account-card a:focus-visible {
+  outline: 2px solid #76e3c4;
+  outline-offset: 3px;
+}
+
+.account-primary,
+.account-secondary {
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid #5b7a73;
+  border-radius: 9px;
+  color: #eff8f5;
+  font-weight: 750;
+}
+
+.account-primary { background: #75e7c6; color: #11242a; }
+.account-primary:hover { background: #a2f5dc; }
+.account-secondary { background: #1b2b35; }
+.account-secondary:hover { border-color: #78ebc6; background: #203b3d; }
+.account-secondary:disabled { opacity: .55; cursor: not-allowed; }
+.account-guest { width: 100%; }
+
+.account-link {
+  justify-self: center;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  color: #9debd3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #95a7b2;
+  font-size: 11px;
+}
+
+.account-divider::before,
+.account-divider::after { flex: 1; height: 1px; background: #354452; content: ""; }
+.account-note { color: #9eacb8; font-size: 11px; line-height: 1.45; }
+.account-consent { display: grid; gap: 9px; padding: 12px; border: 1px solid #354d55; border-radius: 9px; background: #101a22; }
+.account-checkbox { display: flex; align-items: flex-start; gap: 9px; font-weight: 500 !important; line-height: 1.45; }
+.account-checkbox input { flex: 0 0 auto; width: 17px; height: 17px; margin: 1px 0 0; accent-color: #75e7c6; }
+.account-checkbox a { color: #9debd3; }
+.account-profile p { font-size: 12px; }
+.account-profile .account-note { margin-top: -6px; }
+.account-legal-note { margin-top: 5px; color: #7f909c; font-size: 10px; line-height: 1.4; }
+
+@media (max-width: 760px) {
+  .account-button { align-self: flex-end; margin-top: -8px; }
+  .account-gate { align-items: start; padding: 10px; }
+  .account-card { max-height: calc(100dvh - 20px); border-radius: 14px; }
+}
+
+.legal-shell { width: min(100%, 860px); margin: auto; }
+.legal-brand { margin: 0 0 16px 3px; }
+.legal-card {
+  padding: clamp(20px, 5vw, 42px);
+  border: 1px solid #354452;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #17222c, #111820);
+  box-shadow: 0 18px 55px #0007;
+  line-height: 1.65;
+}
+
+.legal-card h1 { margin: 0 0 4px; font-size: clamp(28px, 6vw, 40px); }
+.legal-card h2 { margin: 26px 0 7px; color: #a7f0d7; font-size: 18px; }
+.legal-card p, .legal-card li { color: #c3ced4; }
+.legal-card ul { padding-left: 22px; }
+.legal-card li + li { margin-top: 7px; }
+.legal-date { margin: 0 0 22px; color: #93a4af !important; font-size: 12px; }
+.legal-back { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 3px 0; color: #9eacb8; font-size: 13px; }
+.legal-back a { color: #9debd3; }

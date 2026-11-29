@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validDisplayName(value) {
+      return value is string
+        && value.size() >= 3
+        && value.size() <= 16
+        && value.matches('^[A-Za-z0-9_]+$')
+        && !value.matches('(?i).*(puta|puto|mierda|cabron|pendejo|malparido|fuck|shit|bitch|bastard|nazi|hitler).*');
+    }
+
+    function validAgeBand(value) {
+      return value in ['18-24', '25-34', '35-44', '45+'];
+    }
+
+    function validOptionalString(data, field, maxLength) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= maxLength);
+    }
+
+    function validProfile(data) {
+      return data.keys().hasAll([
+          'displayName', 'usernameKey', 'ageBand', 'adultConfirmed',
+          'termsVersion', 'privacyVersion', 'termsAcceptedAt',
+          'privacyAcceptedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'displayName', 'usernameKey', 'ageBand', 'adultConfirmed',
+          'realName', 'gender', 'country', 'city', 'isGuest',
+          'termsVersion', 'privacyVersion', 'termsAcceptedAt',
+          'privacyAcceptedAt', 'createdAt', 'updatedAt'
+        ])
+        && validDisplayName(data.displayName)
+        && data.usernameKey is string
+        && data.usernameKey.size() >= 3
+        && data.usernameKey.size() <= 16
+        && data.usernameKey.matches('^[a-z0-9_]+$')
+        && validAgeBand(data.ageBand)
+        && data.adultConfirmed == true
+        && data.termsVersion == '1.0'
+        && data.privacyVersion == '1.0'
+        && data.termsAcceptedAt is timestamp
+        && data.privacyAcceptedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.isGuest is bool
+        && validOptionalString(data, 'realName', 80)
+        && validOptionalString(data, 'gender', 40)
+        && validOptionalString(data, 'country', 80)
+        && validOptionalString(data, 'city', 80);
+    }
+
+    function hasNameReservation(uid, data) {
+      let usernamePath = /databases/$(database)/documents/usernames/$(data.usernameKey);
+      return existsAfter(usernamePath)
+        && getAfter(usernamePath).data.uid == uid
+        && getAfter(usernamePath).data.displayName == data.displayName;
+    }
+
+    match /users/{uid} {
+      allow read: if signedInAs(uid);
+      allow delete: if signedInAs(uid)
+        && !existsAfter(/databases/$(database)/documents/usernames/$(resource.data.usernameKey));
+      allow create: if signedInAs(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.termsAcceptedAt == request.time
+        && request.resource.data.privacyAcceptedAt == request.time
+        && hasNameReservation(uid, request.resource.data);
+      allow update: if signedInAs(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (resource.data.termsVersion == request.resource.data.termsVersion
+          ? request.resource.data.termsAcceptedAt == resource.data.termsAcceptedAt
+          : request.resource.data.termsAcceptedAt == request.time)
+        && (resource.data.privacyVersion == request.resource.data.privacyVersion
+          ? request.resource.data.privacyAcceptedAt == resource.data.privacyAcceptedAt
+          : request.resource.data.privacyAcceptedAt == request.time)
+        && hasNameReservation(uid, request.resource.data);
+    }
+
+    match /usernames/{usernameKey} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if signedInAs(request.resource.data.uid)
+        && request.resource.data.keys().hasOnly(['uid', 'displayName'])
+        && validDisplayName(request.resource.data.displayName)
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameKey == usernameKey
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName == request.resource.data.displayName;
+      allow update: if signedInAs(resource.data.uid)
+        && request.resource.data.keys().hasOnly(['uid', 'displayName'])
+        && request.resource.data.uid == resource.data.uid
+        && validDisplayName(request.resource.data.displayName)
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameKey == usernameKey
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName == request.resource.data.displayName;
+      allow delete: if signedInAs(resource.data.uid)
+        && (!existsAfter(/databases/$(database)/documents/users/$(resource.data.uid))
+          || getAfter(/databases/$(database)/documents/users/$(resource.data.uid)).data.usernameKey != usernameKey);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
